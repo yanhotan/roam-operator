@@ -97,11 +97,29 @@ export const server=http.createServer(async(req,res)=>{
     if(route===service.callback && signature(body,PROVIDER_SECRET)!==body.sign)
       return res.writeHead(403).end('{}')
     const store=demo?await demoDb.get():db
-    const result=await store.$transaction(tx=>route(tx,body,url,demo),{timeout:30000,maxWait:10000})
+    // Read-only dashboard requests must not compete for SQLite write locks.
+    // Never automatically replay writes, including provider callbacks.
+    let result
+    if(req.method==='GET'){
+      for(let attempt=0;attempt<3;attempt++){
+        try{
+          result=await route(store,body,url,demo)
+          break
+        }catch(err){
+          if(attempt===2||!['P1008','P2034'].includes(err.code))throw err
+          await new Promise(done=>setTimeout(done,150*(attempt+1)))
+        }
+      }
+    }else{
+      result=await store.$transaction(tx=>route(tx,body,url,demo),{timeout:30000,maxWait:10000})
+    }
     res.end(JSON.stringify(result))
   } catch(e){
+    if(e.code)console.warn('Request error',req.method,req.url.split('?')[0],e.code)
+    if(['P1008','P2034'].includes(e.code))
+      return res.writeHead(503).end(JSON.stringify({error:'Database busy. Refresh before trying again.'}))
     const status=e.status || (e instanceof SyntaxError ? 400 : e.code==='P2025'?404:
-      ['P2002','P2034','P1008'].includes(e.code)?409:500)
+      e.code==='P2002'?409:500)
     res.writeHead(status).end(JSON.stringify({error:e.status?e.message:'Request failed',status}))
   }
 })

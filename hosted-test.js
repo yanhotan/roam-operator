@@ -23,6 +23,9 @@ try{
   assert.equal(preflight.headers.get('access-control-allow-origin'),origin)
   assert.equal((await fetch(url+'/dashboard',{headers:{origin:'https://other.example.org'}})).status,403)
   const headers={origin,Authorization:'Bearer '+process.env.API_TOKEN}
+  const paths=['/dashboard','/listings?channel=WEB','/listings?channel=SHOPEE','/listings?channel=LAZADA']
+  const responses=await Promise.all(paths.map(p=>fetch(url+p,{headers})))
+  assert.deepEqual(responses.map(r=>r.status),[200,200,200,200])
   const dashboard=await (await fetch(url+'/dashboard',{headers})).json()
   assert.ok(dashboard.products>0)
   assert.equal(dashboard.demo,false)
