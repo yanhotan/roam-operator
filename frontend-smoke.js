@@ -1,0 +1,45 @@
+import vm from 'node:vm'
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+// Minimal DOM stand-in. Run actual view logic with the real HTTP endpoints.
+ // Browser layout, default form validation and native events require a browser.
+export async function exercise(url,token){
+ const nodes={}
+ function element(selector){
+   return nodes[selector]??={innerHTML:'',textContent:'',append(){},addEventListener(){},showModal(){this.open=true},close(){this.open=false}}
+ }
+ const context=vm.createContext({document:{querySelector:element,body:element('body'),addEventListener(){}},
+ location:{hash:''},sessionStorage:{getItem(){},setItem(){},removeItem(){}},crypto,console,
+ setTimeout(){},clearTimeout(){},FormData:class{constructor(f){return Object.entries(f.values)}},
+ fetch:(path,options)=>fetch(url+path,options)})
+ const exec=code=>vm.runInContext(code,context)
+ exec(readFileSync('web/app.js','utf8'))
+ context.testToken=token
+ await exec('token=testToken;refresh()')
+ assert.match(nodes['#results'].innerHTML,/China/)
+ for(const c of ['WEB','SHOPEE','LAZADA']){
+  await exec("action('nav','Catalogue')")
+  await exec("action('channel','"+c+"')")
+  await exec("action('plans','0')")
+  assert.match(nodes['#drawer'].innerHTML,/Edit price/)
+  await exec("action('price','0:0')")
+  await exec("submit({dataset:{form:'price',sku:visible[0][0].sku},values:{sen:'10'}})")
+  await exec("action('add','0:0')")
+  await exec("action('add','0:0')")
+  await exec("action('cart','')")
+  assert.match(nodes['#drawer'].innerHTML,/Place order/)
+  await exec("submit({dataset:{form:'checkout'},values:{external:'ui-'+channel,settlement:'19'}})")
+  assert.match(nodes['#drawer'].innerHTML,/Simulate issue/)
+  await exec("action('issue',units[0].id)")
+  await exec("action('lpa',units[0].id)")
+  assert.match(nodes['#drawer'].innerHTML,/LPA:/)
+  await exec("action('refund',units[0].id)")
+  await exec("submit({dataset:{form:'refund',id:units[0].id},values:{value:'5',reason:'USED'}})")
+  await exec("action('credit',units[0].id)")
+  await exec("submit({dataset:{form:'credit',id:units[0].id},values:{value:'0'}})")
+  await exec("action('fail',units[1].id)")
+  assert.match(nodes['#drawer'].innerHTML,/FAILED/)
+  for(const p of ['Orders','Refunds','Reports','Price sync']) await exec("action('nav','"+p+"')")
+  console.log(c,'frontend handlers passed')
+ }
+}

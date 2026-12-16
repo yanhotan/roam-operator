@@ -5,7 +5,7 @@ import path from 'node:path'
 
 export const channels = ['WEB', 'SHOPEE', 'LAZADA']
 export function products() {
-  const file = [process.env.CATALOG, 'provider-products.json',
+  const file = [process.env.CATALOG, 'provider-products.json', 'plan/provider-products.json',
     path.join(os.homedir(),'Downloads','provider-products.json')].find(f => f && fs.existsSync(f))
   const raw = JSON.parse(fs.readFileSync(file || 'sample.json','utf8').replace(/^\uFEFF/,''))
   const rows = file ? raw.data.list : raw

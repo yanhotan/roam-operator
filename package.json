@@ -7,7 +7,9 @@
     "start": "node server.js",
     "listings": "node listings.js",
     "test": "node tests.js",
-    "integration": "node integration.js"
+    "integration": "node integration.js",
+    "demo": "node server.js --demo",
+    "e2e": "node e2e.js"
   },
   "dependencies": {
     "@prisma/client": "6.19.0",

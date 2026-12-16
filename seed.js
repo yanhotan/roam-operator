@@ -1,6 +1,6 @@
 import {PrismaClient} from '@prisma/client'
 import {products,channels} from './catalog.js'
-const db=new PrismaClient()
+const db=new PrismaClient(process.env.TEST_DB ? {datasourceUrl:process.env.TEST_DB} : {})
 const rows=products()
 try {
   await db.$transaction(async tx=>{

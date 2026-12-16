@@ -3,10 +3,31 @@ import {PrismaClient} from '@prisma/client'
 import {signature,check} from './domain.js'
 import * as service from './service.js'
 
-const {API_TOKEN,PROVIDER_SECRET}=process.env
+import {readFile} from 'node:fs/promises'
+import {randomUUID} from 'node:crypto'
+import {fx,markup} from './catalog.js'
+const demo=process.argv.includes('--demo')
+const API_TOKEN=demo ? randomUUID() : process.env.API_TOKEN
+export const localToken=API_TOKEN
+const PROVIDER_SECRET=process.env.PROVIDER_SECRET || (demo && randomUUID())
+const assets=new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]])
 if(!API_TOKEN||!PROVIDER_SECRET) throw Error('Set API_TOKEN and PROVIDER_SECRET')
-const db=new PrismaClient()
+const db=new PrismaClient(process.env.TEST_DB ? {datasourceUrl:process.env.TEST_DB} : {})
 const routes=new Map([
+  ['GET /delivery',(tx,_,url)=>tx.delivery.findUniqueOrThrow({
+    where:{unitId:url.searchParams.get('id')},select:{unit:{select:{lpa:true}}}
+  })],
+  ['GET /dashboard',async tx=>{
+    const [orders,pushes,products]=await Promise.all([
+      tx.sale.findMany({orderBy:{id:'desc'},include:{lines:{include:{
+        offer:{include:{product:true}},
+        units:{select:{id:true,state:true,refund:true,position:true,providerRef:true},orderBy:{position:'asc'}}
+      }}}}),
+      tx.pricePush.findMany({orderBy:{id:'desc'},take:50,include:{offer:true}}),
+      tx.product.count()
+    ])
+    return {sales:orders,pushes,products,fx,markup,demo,...await service.report(tx)}
+  }],
   ['POST /orders',service.place],['POST /refunds',service.cancel],
   ['POST /admin/credit',service.credit],['POST /admin/price',service.change],
   ['POST /provider',service.callback],['GET /requests',service.requests],
@@ -15,11 +36,24 @@ const routes=new Map([
   ['GET /deliveries',tx=>tx.delivery.findMany({include:{unit:{select:{lpa:true,line:{select:{saleId:true}}}}}})],
   ['GET /pushes',tx=>tx.pricePush.findMany()]
 ])
-http.createServer(async(req,res)=>{
+if(demo) routes.set('POST /simulate',async(tx,{unitId,success})=>{
+  check(typeof unitId==='string' && typeof success==='boolean')
+  await tx.unit.findUniqueOrThrow({where:{id:unitId}})
+  return service.callback(tx,{code:success?'0000':'5044',data:{eventType:1,
+    orderInfo:{channelOrderNo:unitId,orderNo:'SIM-'+unitId,qrCode:'LPA:1$demo.invalid$'+unitId}}})
+})
+export const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json')
   res.setHeader('Cache-Control','no-store')
   try{
     const url=new URL(req.url,'http://localhost')
+    if(req.method==='GET' && assets.has(url.pathname)){
+      const [file,mime]=assets.get(url.pathname)
+      res.setHeader('Content-Type',mime+'; charset=utf-8')
+      res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+      res.setHeader('Referrer-Policy','no-referrer')
+      return res.end(await readFile(new URL('./web/'+file,import.meta.url)))
+    }
     const route=routes.get(req.method+' '+url.pathname)
     if(!route) return res.writeHead(404).end('{}')
     if(route!==service.callback && req.headers.authorization!=='Bearer '+API_TOKEN)
@@ -37,4 +71,9 @@ http.createServer(async(req,res)=>{
       ['P2002','P2034','P1008'].includes(e.code)?409:500)
     res.writeHead(status).end(JSON.stringify({error:e.status?e.message:'Request failed',status}))
   }
-}).listen(3000,'127.0.0.1',()=>console.log('Listening at http://127.0.0.1:3000'))
+})
+export const disconnect=()=>db.$disconnect()
+server.listen(Number(process.env.PORT??3000),'127.0.0.1',()=>{
+  const url='http://127.0.0.1:'+server.address().port
+  console.log('Open '+url+(demo?'#'+encodeURIComponent(API_TOKEN):''))
+})

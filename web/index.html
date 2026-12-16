@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roam · eSIM operations</title><link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script></head>
+<body>
+<section id="login">
+<form id="auth"><div class="brand"><span class="mark">◎</span>Roam</div>
+<h1>Operations sign in</h1><p>Use the API token from your local server.</p>
+<label>Access token<input type="password" required id="token" autocomplete="off"></label>
+<button class="primary">Open workspace →</button><p role="alert" id="error"></p></form></section>
+<div id="shell" hidden>
+<aside><div class="brand"><span class="mark">◎</span>Roam</div><small>WORKSPACE</small><nav id="nav"></nav>
+<footer><div id="env"></div><button data-do="logout">Sign out</button></footer></aside>
+<main><header><span id="crumb"></span><div><button data-do="refresh" title="Refresh data">↻ Refresh</button><button id="cart" class="primary" data-do="cart"></button></div></header>
+<article id="view"></article></main></div>
+<dialog id="drawer"></dialog><div role="status" id="toast" hidden></div>
+</body></html>

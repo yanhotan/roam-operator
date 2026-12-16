@@ -1,0 +1,298 @@
+const $=s=>document.querySelector(s)
+const drawer=$('#drawer')
+const channels={WEB:'Website',SHOPEE:'Shopee',LAZADA:'Lazada'}
+const regions={CN:'China',TH:'Thailand',SG:'Singapore',VN:'Vietnam','HK+MO':'Hong Kong & Macau'}
+const icons={
+ Catalogue:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ Orders:'M5 4h14v18l-4-2-3 2-3-2-4 2z M9 9h6 M9 13h6',
+ Refunds:'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
+ Reports:'M4 20V10 M12 20V4 M20 20V7',
+ 'Price sync':'M3 11a9 9 0 0 1 15-6l3 3 M21 3v5h-5 M21 13a9 9 0 0 1-15 6l-3-3 M3 21v-5h5'
+}
+const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const money=(n,c='MYR')=>new Intl.NumberFormat('en-MY',{style:'currency',currency:c}).format(n/100)
+const cents=v=>Math.round(Number(v)*100)
+const date=s=>new Date(s).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'})
+const plan=p=>p.kind==='DAILY_PACK'?'Day pass':'Data plan'
+const desc=p=>esc(regions[p.region]||p.region)+' · '+esc(p.allowance)+(p.kind==='DAILY_PACK'?'/day':'')+' · '+p.days+'d'
+const badge=c=>`<span class="badge ${c}">${c==='WEB'?'◎':channels[c][0]}</span>`
+const button=(label,action,id='',cls='')=>`<button type="button" class="${cls}" data-do="${action}" data-id="${esc(id)}">${esc(label)}</button>`
+const pill=(t,cls='')=>`<span class="pill ${cls}">${esc(t)}</span>`
+const empty=t=>`<div class="empty">${esc(t)}</div>`
+const table=(heads,rows,msg='No matching records')=>rows.length?`<div class="scroller"><table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:empty(msg)
+const row=(...cells)=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>'
+const title=(name,info,extra='')=>`<div class="title"><div><h1>${esc(name)}</h1><p>${esc(info)}</p></div>${extra}</div>`
+const metric=(label,value,note)=>`<div class="tile">${label}<strong>${value}</strong><small>${note}</small></div>`
+const amount=(name,label,value,max,min=0)=>`<label>${label}<input type="number" name="${name}" min="${min}" max="${max}" step=".01" required value="${value}"></label>`
+const options=(list,selected)=>list.map(([v,t])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(t)}</option>`).join('')
+let token=location.hash?decodeURIComponent(location.hash.slice(1)):sessionStorage.getItem('roam')||''
+if(location.hash) history.replaceState(null,'',location.pathname)
+let data,groups,page='Catalogue',channel='WEB',query='',kind='',region='',cart=[],external='',settlement='',busy=false,timer
+let visible=[],units=[],cartChannel,expiry
+function clearPrivateView(){
+  if(drawer.querySelector?.('[data-private]')) close()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPrivateView()})
+function notify(message){
+  const el=$('#toast')
+  ;(drawer.open?drawer:document.body).append(el)
+  el.textContent=message
+  el.hidden=false
+  clearTimeout(timer)
+  timer=setTimeout(()=>el.hidden=true,4000)
+}
+function close(){
+  clearTimeout(expiry)
+  document.body.append($('#toast'))
+  drawer.close()
+  drawer.innerHTML=''
+}
+function open(name,html){
+  clearTimeout(expiry)
+  document.body.append($('#toast'))
+  drawer.innerHTML=`<div class="title"><h2>${esc(name)}</h2>${button('Close ×','close','','link')}</div>`+html
+  if(!drawer.open) drawer.showModal()
+  drawer.scrollTop=0
+}
+function logout(){
+  close()
+  sessionStorage.removeItem('roam')
+  token=''; cart=[]; data=groups=null; page='Catalogue'; query=kind=region=''
+  $('#view').innerHTML=''
+  $('#shell').hidden=true; $('#login').hidden=false; $('#token').value=''
+}
+async function api(path,body){
+  const r=await fetch(path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+  if(r.status===401){logout();throw Error('Access token rejected. Sign in again.')}
+  if(!r.ok) throw Error((await r.json()).error+' ('+r.status+')')
+  return r.json()
+}
+async function run(fn){
+  if(busy)return
+  busy=true
+  document.body.classList?.add('waiting')
+  try{await fn()}catch(e){
+    if($('#login').hidden) notify(e.message)
+    else $('#error').textContent=e.message
+  }finally{busy=false;document.body.classList?.remove('waiting')}
+}
+async function refresh(){
+  const [next,all]=await Promise.all([api('/dashboard'),Promise.all(Object.keys(channels).map(c=>api('/listings?channel='+c)))])
+  data=next
+  groups=Object.fromEntries(Object.keys(channels).map((c,i)=>[c,all[i]]))
+  units=data.sales.flatMap(s=>s.lines.flatMap(l=>l.units.map(u=>({...u,line:l,sale:s}))))
+  sessionStorage.setItem('roam',token)
+  $('#error').textContent=''
+  $('#login').hidden=true; $('#shell').hidden=false
+  $('#env').textContent=data.demo?'●  Demo mode':'●  Local workspace'
+  render()
+}
+function cartLabel(){
+  $('#cart').textContent='Cart · '+cart.reduce((a,p)=>a+p.quantity,0)
+}
+function render(){
+  $('#nav').innerHTML=Object.keys(icons).map(n=>button(n,'nav',n,page===n?'active':'').replace('>'+n,'>'+icon(n)+n)).join('')
+  $('#crumb').textContent='Operations   /   '+page
+  cartLabel()
+  const view=$('#view')
+  if(page==='Catalogue'){
+    view.innerHTML=title('Plan catalogue','Browse eSIMs, adjust prices and build an order.',pill(data.products===570?'570 products':'Sample · '+data.products+' products',data.products===570?'':'warn'))+
+    '<div class="grid">'+Object.entries(channels).map(([c,name])=>`<button class="tile ${c===channel?'active':''}" data-do="channel" data-id="${c}"><span class="row">${badge(c)}${name}</span><strong>${groups[c].length} <small>listings</small></strong></button>`).join('')+
+    `</div><section class="panel"><div class="tools"><input type="search" id="search" aria-label="Search plans" placeholder="Find a destination, allowance or SKU" value="${esc(query)}">
+    <select id="region" aria-label="Destination">${options([['','All destinations'],...Object.entries(regions)],region)}</select>
+    <select id="kind" aria-label="Plan type">${options([['','All plans'],['DAILY_PACK','Day pass'],['DATA_PACK','Data plan']],kind)}</select></div><div id="results"></div></section>
+    <p>Prices in MYR · USD 1 = MYR ${data.fx/10000} · ${data.markup/10000}× cost before overrides</p>`
+    catalogue()
+  } else if(page==='Orders'){
+    view.innerHTML=title('Orders','Review purchases and manage individual eSIMs.',button('+ New order','nav','Catalogue','primary'))+
+    '<section class="panel"><div class="tools"><input id="orderSearch" aria-label="Search orders" placeholder="Search reference or channel"></div><div id="results"></div></section>'
+    orders('')
+  } else if(page==='Refunds'){
+    const refunded=units.filter(u=>u.refund)
+    view.innerHTML=title('Refunds','Buyer repayments and manual provider credits.',button('Find an order','nav','Orders'))+
+    '<div class="panel">'+table(['Order','Plan','Reason','Buyer','Provider',''],refunded.map(u=>row(esc(u.sale.external),desc(u.line.offer.product),u.refund.reason,money(u.refund.buyerSen),u.refund.creditUsd===null?pill('Awaiting credit','warn'):money(u.refund.creditUsd,'USD'),button('Review','order',u.sale.id))),'No refunds yet. Open an order to refund an individual eSIM.')+'</div>'
+  } else if(page==='Price sync'){
+    view.innerHTML=title('Price sync','Latest 50 simulated marketplace updates. No live changes are sent.')+
+    '<div class="panel">'+table(['Channel','SKU','Price','Created (MYT)',''],data.pushes.map(p=>row(channels[p.offer.channel],esc(p.offer.sku),money(p.sen),date(p.createdAt),button('Payload','payload',p.id))),'Edit a Shopee or Lazada variation to see its mock update.')+'</div>'
+  } else reports()
+}
+function catalogue(){
+  visible=groups[channel].map(g=>g.cells.filter(p=>(!region||region===p.region)&&(!kind||kind===p.kind)&&
+    (desc(p)+' '+p.sku+' '+plan(p)).toLowerCase().includes(query.trim().toLowerCase()))).filter(a=>a.length)
+  $('#results').innerHTML=table(['Destination','Plan type','Duration','Options','Price range',''],visible.map((cells,i)=>{
+    const p=cells[0],days=cells.map(p=>p.days),prices=cells.map(p=>p.sen)
+    const range=(a,f=String)=>f(Math.min(...a))+(Math.max(...a)!==Math.min(...a)?' – '+f(Math.max(...a)):'')
+    return row(`<div class="row"><span class="flag ${esc(p.region)}">${esc(p.region)}</span><b>${esc(regions[p.region])}</b></div>`,plan(p),range(days)+' days',cells.length,range(prices,money),button('View →','plans',i,'link'))
+  }))
+}
+function orders(q){
+  $('#results').innerHTML=table(['Reference','Channel','Created (MYT)','eSIMs','Status',''],data.sales.filter(s=>(s.external+' '+channels[s.channel]).toLowerCase().includes(q.toLowerCase())).map(s=>{
+    const list=s.lines.flatMap(l=>l.units)
+    const state=list.some(u=>u.state==='PENDING')?pill('Pending','warn'):list.some(u=>u.refund)?pill('Refund activity','warn'):list.some(u=>u.state==='FAILED')?pill('Issue failed','bad'):pill('Issued')
+    return row('<b>'+esc(s.external)+'</b>',channels[s.channel],date(s.createdAt),list.length,state,button('Open','order',s.id))
+  }),'No orders found. Add plans from the catalogue to get started.')
+}
+function reports(){
+  const sum=k=>data.orders.reduce((a,o)=>a+o[k],0)
+  const max=Math.max(1,...Object.values(data.byChannel).map(Math.abs))
+  $('#view').innerHTML=title('Profit report','All orders · MYR at the exchange rate captured at checkout')+
+  '<div class="grid metrics">'+metric('Settlement',money(sum('settlement')),data.orders.length+' orders')+metric('Net provider cost',money(sum('cost')-sum('credit')),'After credits')+metric('Profit',money(sum('profit')),data.orders.filter(o=>o.provisional).length+' provisional orders')+'</div>'+
+  '<section class="panel pad"><h2>Profit by channel</h2>'+Object.entries(data.byChannel).map(([c,n])=>`<div class="line"><div class="spread"><div class="row">${badge(c)}${channels[c]}</div><b>${money(n)}</b></div><div class="bar"><div class="${n<0?'loss':''}" style="width:${Math.abs(n)/max*100}%"></div></div></div>`).join('')+'</section>'+
+  '<section class="panel">'+table(['Reference','Channel','Settlement','Cost','Refund','Credit','Profit'],data.orders.map(o=>row(esc(o.external),channels[o.channel],money(o.settlement),money(o.cost),money(o.refund),money(o.credit),money(o.profit)+(o.provisional?'<small>Provisional</small>':''))),'No orders yet.')+'</section>'
+}
+
+function plans(i){
+  const list=visible[i]
+  open(regions[list[0].region]+' · '+plan(list[0]),'<p>'+channels[channel]+' · '+list.length+' options</p>'+list.map((p,j)=>
+    `<div class="line"><div class="spread"><b>${esc(p.allowance)} · ${p.days} days</b><b>${money(p.sen)}</b></div><small>${esc(p.sku)}</small>
+    <div class="spread"><span>${p.override!=null?pill('Override'):money(p.usd,'USD')+' cost'}</span>
+    <div>${button('Edit price','price',i+':'+j,'link')} ${button('+ Add','add',i+':'+j,'primary')}</div></div></div>`).join('')+
+    button('Review cart','cart'))
+}
+function editPrice(p){
+  open('Edit price',`<p>${channels[channel]} · ${desc(p)}</p><form data-form="price" data-sku="${esc(p.sku)}">
+  ${amount('sen','Selling price (MYR)',(p.sen/100).toFixed(2),1000000,.01)}
+  <div class="row"><button class="primary">Save price</button>${button('Restore default','reset',p.sku)}</div></form>`)
+}
+function basket(){
+  if(!cart.length) return open('Your cart',empty('Add an eSIM from the catalogue.')+button('Browse plans','nav','Catalogue','primary'))
+  open(channels[cartChannel]+' order',cart.map((p,i)=>`<div class="line"><b>${desc(p)}</b><div class="spread">
+    <span>${money(p.sen)} each</span><input class="qty" type="number" min="1" max="50" value="${p.quantity}" aria-label="Quantity ${i+1}" data-qty="${i}">${button('Remove','remove',i,'link')}</div></div>`).join('')+
+    `<form data-form="checkout"><div class="spread line"><b>Subtotal</b><strong id="subtotal">${money(total())}</strong></div>
+    <label>Channel order reference<input name="external" required maxlength="100" value="${esc(external)}"></label>
+    ${cartChannel==='WEB'?'':amount('settlement','Net payout before refunds (MYR)',settlement,1000000)}
+    <p>Submitting records a paid order and queues one provider request per eSIM.</p><hr>
+    <button class="primary">Place order</button></form>`)
+}
+const total=()=>cart.reduce((sum,p)=>sum+p.sen*p.quantity,0)
+function detail(id){
+  const sale=data.sales.find(s=>s.id===Number(id))
+  const stats=data.orders.find(o=>o.external===sale.external&&o.channel===sale.channel)
+  open('Order '+sale.external,`<div class="spread">${channels[sale.channel]} · ${date(sale.createdAt)} MYT ${pill(stats.provisional?'Provisional':'Settled',stats.provisional?'warn':'')}</div>
+  <div class="line spread"><span>Settlement ${money(stats.settlement)}</span><b>Profit ${money(stats.profit)}</b></div><p>Cost ${money(stats.cost)} · Refunds ${money(stats.refund)} · Credits ${money(stats.credit)}</p>`+
+  sale.lines.map(l=>`<div class="line"><h3>${desc(l.offer.product)}</h3><p>${l.quantity} × ${money(l.price)}</p>`+
+    l.units.map(u=>{
+      const r=u.refund
+      let actions=''
+      if(data.demo&&u.state==='PENDING')actions+=button('Simulate issue','issue',u.id)+button('Simulate failure','fail',u.id)
+      if(!r&&u.state==='ISSUED')actions+=button('View LPA','lpa',u.id,'primary')
+      if(!r)actions+=button('Refund','refund',u.id,'link')
+      if(r&&u.state!=='PENDING'&&r.creditUsd===null)actions+=button('Record credit','credit',u.id)
+      return `<div class="line"><div class="spread"><b>eSIM ${u.position+1}</b>${pill(u.state,u.state==='FAILED'?'bad':u.state==='PENDING'?'warn':'')}</div>
+      <small>${esc(u.id)}</small>${r?'<p>Refunded '+money(r.buyerSen)+' · '+(r.creditUsd===null?'Credit pending':money(r.creditUsd,'USD')+' credited')+'</p>':''}
+      <div class="row">${actions}</div></div>`
+    }).join('')+'</div>').join('')+button('Refresh order','reload',id))
+}
+function adjustment(u,credit){
+  const max=credit?(u.state==='ISSUED'?u.line.cost:0):u.line.price
+  open(credit?'Record provider credit':'Refund one eSIM',`<p>${desc(u.line.offer.product)} · eSIM ${u.position+1}</p>
+  <form data-form="${credit?'credit':'refund'}" data-id="${u.id}">
+  ${credit?'':`<label>Activation status<select name="reason"><option value="UNUSED">Before activation</option><option value="USED">After use</option></select></label>`}
+  ${amount('value',credit?'Provider credit (USD)':'Buyer refund (MYR)',credit?'':(max/100).toFixed(2),max/100)}
+  <p>${credit?'Enter the confirmed amount, including zero. This cannot be edited.':'This removes access to this eSIM immediately. No payment is transferred.'}</p><hr>
+  <button class="primary">${credit?'Confirm credit':'Confirm refund'}</button></form>`)
+}
+async function savePrice(sku,sen){
+  await api('/admin/price',{channel,sku,sen})
+  close()
+  await refresh()
+  notify('Price updated')
+}
+async function action(a,id){
+  const [i,j]=id.split(':').map(Number)
+  const u=units.find(x=>x.id===id)
+  switch(a){
+    case 'logout':return logout()
+    case 'nav':close();page=id;render();return
+    case 'refresh':await refresh();return notify('Workspace updated')
+    case 'channel':channel=id;render();return
+    case 'close':return close()
+    case 'plans':return plans(i)
+    case 'price':return editPrice(visible[i][j])
+    case 'reset':return savePrice(id,null)
+    case 'add':{
+      if(cart.length&&cartChannel!==channel)throw Error('Finish or clear your '+channels[cartChannel]+' cart first.')
+      const p=visible[i][j]
+      if(!cart.length){
+        cartChannel=channel; external='ORD-'+crypto.randomUUID().slice(0,8);settlement=''
+      }
+      const item=cart.find(x=>x.sku===p.sku)
+      if(item&&item.quantity===50||!item&&cart.length===50)throw Error('Order limit reached')
+      if(item)item.quantity++
+      else cart.push({...p,quantity:1})
+      cartLabel()
+      return notify('Added to cart · '+money(total()))
+    }
+    case 'cart':return basket()
+    case 'remove':cart.splice(i,1);cartLabel();return basket()
+    case 'reload':await refresh();return detail(id)
+    case 'order':return detail(id)
+    case 'refund':case 'credit':return adjustment(u,a==='credit')
+    case 'issue':case 'fail':
+      await api('/simulate',{unitId:id,success:a==='issue'})
+      await refresh();return detail(u.sale.id)
+    case 'lpa':{
+      const delivery=(await api('/delivery?id='+encodeURIComponent(id))).unit
+      open('Installation code','<p>Private LPA · hidden after 60 seconds or when you leave the tab.</p><div class="line" data-private><code>'+esc(delivery.lpa)+'</code></div>'+button('Back to order','order',u.sale.id))
+      expiry=setTimeout(clearPrivateView,60000)
+      return
+    }
+    case 'payload':return open('Simulated price update','<code>'+esc(data.pushes.find(p=>p.id===i).payload)+'</code>')
+  }
+}
+async function submit(form){
+  const body=Object.fromEntries(new FormData(form))
+  const {id,sku}=form.dataset
+  switch(form.dataset.form){
+    case 'price':return savePrice(sku,cents(body.sen))
+    case 'checkout':{
+      await refresh()
+      const prices=new Map(groups[cartChannel].flatMap(g=>g.cells.map(p=>[p.sku,p.sen])))
+      if(cart.some(p=>p.sen!==prices.get(p.sku))){
+        for(const p of cart)p.sen=prices.get(p.sku)
+        basket();throw Error('Prices changed. Review your cart before submitting again.')
+      }
+      const order=await api('/orders',{channel:cartChannel,external:body.external.trim(),
+        items:cart.map(({sku,quantity})=>({sku,quantity})),
+        ...(cartChannel==='WEB'?{}:{settlement:cents(body.settlement)})})
+      cart=[];page='Orders';close();await refresh();return detail(order)
+    }
+    case 'refund':case 'credit':{
+      const sale=units.find(u=>u.id===id).sale.id
+      if(form.dataset.form==='refund')await api('/refunds',{unitId:id,buyerSen:cents(body.value),reason:body.reason})
+      else await api('/admin/credit',{unitId:id,creditUsd:cents(body.value)})
+      await refresh();detail(sale);return
+    }
+    default:token=$('#token').value.trim();await refresh()
+  }
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-do]')
+  if(el)run(()=>action(el.dataset.do,el.dataset.id||''))
+})
+document.addEventListener('submit',e=>{
+  e.preventDefault()
+  run(()=>submit(e.target))
+})
+document.addEventListener('input',({target:t})=>{
+  if(t.id==='search'){query=t.value;catalogue()}
+  if(t.id==='orderSearch')orders(t.value)
+  if(t.id==='kind'||t.id==='region'){
+    if(t.id==='kind')kind=t.value
+    else region=t.value
+    catalogue()
+  }
+  if(t.name==='external')external=t.value
+  if(t.name==='settlement')settlement=t.value
+})
+document.addEventListener('change',({target:t})=>{
+  if(t.dataset.qty!==undefined){
+    const p=cart[Number(t.dataset.qty)]
+    if(t.value && t.validity.valid)p.quantity=Number(t.value)
+    else t.value=p.quantity
+    cartLabel();$('#subtotal').textContent=money(total())
+  }
+})
+drawer.addEventListener('cancel',e=>{e.preventDefault();close()})
+if(token)run(refresh)

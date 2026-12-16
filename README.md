@@ -1,4 +1,42 @@
-# Travel eSIM catalogue and order API
+# Roam | eSIM operations
+
+A responsive internal dashboard for Website, Shopee and Lazada. The browser uses the same authenticated HTTP API and Prisma database as the order service. Static HTML, CSS and browser JavaScript ship with the server. No frontend build step is required.
+
+## Open the dashboard
+
+Use Node 22.15+ in the 22.x series. On a clean checkout, run these commands from the project root. If Prisma is installed and the database is already seeded, start at the third command.
+
+```powershell
+npm install
+npm run setup
+npm run e2e
+npm run demo
+```
+
+Open the full local link printed by the demo server. The fragment contains a temporary token. Treat the link as private. The app removes the fragment and stores the token in session storage. Sign out clears the session in that tab. Restarting demo mode generates a fresh token. Demo mode enables simulated provider results and writes to the local database. Use only test data. For normal mode set API_TOKEN and PROVIDER_SECRET, run npm start and sign in at http://127.0.0.1:3000. The simulator is disabled in normal mode.
+
+### Suggested walkthrough
+
+1. Choose Shopee in Catalogue. Search a destination and open a listing. Edit a price. Check Price sync for the mock payload. Return to the listing and restore its default price.
+2. Add two options to a cart. Set quantity to two for one option. Enter the marketplace payout after fees and before refunds. The website uses gross by default. Submit to create three pending units.
+3. In Orders simulate two successes and one failure. Open an issued unit to view its mock LPA. The code clears when the tab is hidden or after 60 seconds. In normal mode use a signed provider callback instead, then refresh the order.
+4. Refund one issued unit after use. Confirm that its installation code is inaccessible while the other issued unit remains available. Record the provider credit separately in USD, including zero if appropriate. Refunds lists pending credits.
+5. Check Reports for channel and order profit in MYR. Orders with outstanding issues or manual credits remain provisional. Use Refresh to load changes from other sessions.
+
+### End-to-end checks
+
+npm run e2e reads the local SQLite schema after setup, creates an isolated temporary database, seeds it, starts the server on a random loopback port and exercises all three channels. It tests authentication, price overrides, order replay, signed callbacks, failures, refund suppression and reporting. A small DOM stand-in runs the frontend handlers against the same HTTP service. These tests do not alter the working database. Node may display an experimental SQLite warning.
+
+For native browser coverage with installed Microsoft Edge, run the optional commands below. Use BROWSER_CHANNEL=chrome for Google Chrome. The script checks desktop checkout, delivery, refund, failure and mobile reporting.
+
+```powershell
+npm install --no-save playwright-core
+npm run e2e -- --browser
+```
+
+GET /dashboard returns sales, unit states, recent price changes and profit metrics without LPAs. GET /delivery?id=UNIT_ID retrieves one available code on demand. POST /simulate is restricted to authenticated demo sessions. The interface is for a trusted operator and uses a shared admin credential. Real deployments need role separation and paging of dashboard data. The sample catalogue is clearly labelled. The full file can also be placed at plan/provider-products.json before setup.
+
+## Catalogue and order API
 
 This local assessment service groups provider products for three Malaysian sales channels. Start with `npm run listings` to review the proposed listings. No database or installation is needed for that command.
 

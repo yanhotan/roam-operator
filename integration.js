@@ -2,7 +2,7 @@ import {PrismaClient} from '@prisma/client'
 import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import * as s from './service.js'
-const db=new PrismaClient()
+const db=new PrismaClient(process.env.TEST_DB ? {datasourceUrl:process.env.TEST_DB} : {})
 const rollback=new Error('Test complete')
 try{
   await db.$transaction(async tx=>{
