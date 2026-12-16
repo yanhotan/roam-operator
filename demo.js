@@ -31,7 +31,7 @@ export function sandbox(live){
 export async function seedDemo(tx){
   for(const model of ['delivery','refund','unit','line','sale','pricePush','offer','product'])
     await tx[model].deleteMany()
-  const rows=products()
+  const rows=products(true) // Anonymous sessions only see the bundled sample.
   await tx.product.createMany({data:rows})
   await tx.offer.createMany({data:rows.flatMap(({sku})=>channels.map(channel=>({channel,sku})))})
   const normal=p=>price(p.usd,fx,markup)

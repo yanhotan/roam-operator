@@ -26,9 +26,9 @@ try {
   app=await import('./server.js')
   if(!app.server.listening) await once(app.server,'listening')
   const url='http://127.0.0.1:'+app.server.address().port
-  async function api(path,body,status=200,token=app.localToken){
+  async function api(path,body,status=200,token=process.env.API_TOKEN){
     const response=await fetch(url+path,{method:body?'POST':'GET',
-      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},
       body:body?JSON.stringify(body):undefined})
     const json=await response.json()
     assert.equal(response.status,status,path+' '+response.status+' '+(json.error||''))
@@ -54,9 +54,16 @@ try {
   await api('/provider',{sign:'invalid'},403)
   await api('/reset',{},404)
   await api('/demo/provider',{},404)
-  await api('/demo/dashboard',null,401,'wrong')
+  for(const path of ['/dashboard','/requests','/listings?channel=WEB','/report','/pushes','/delivery?id=x','/deliveries'])
+    await api(path,null,401,null)
+  for(const path of ['/orders','/admin/credit','/admin/price','/refunds'])
+    await api(path,{},401,null)
+  await api('/demo/dashboard',null,200,null)
+  await api('/demo/reset',{},200,null)
+  console.log('Anonymous demo and Live access controls passed')
   const demo=await api('/demo/dashboard')
   assert.equal(demo.demo,true)
+  assert.equal(demo.products,160)
   assert.equal(demo.sales.length,12)
   assert.equal(demo.pushes.length,3)
   const channels=['WEB','SHOPEE','LAZADA']
@@ -111,7 +118,7 @@ try {
     await api('/admin/price',{channel,sku,sen:null})
     console.log(channel,'HTTP lifecycle passed')
   }
-  await (await import('./frontend-smoke.js')).exercise(url,app.localToken)
+  await (await import('./frontend-smoke.js')).exercise(url,process.env.API_TOKEN)
   const beforeReset=await api('/dashboard')
   assert.equal(beforeReset.sales.length,3)
   assert.equal((await api('/demo/dashboard')).sales.length,15)
@@ -119,7 +126,7 @@ try {
   assert.equal((await api('/demo/dashboard')).sales.length,12)
   assert.deepEqual(await api('/dashboard'),beforeReset)
   console.log('Live isolation and demo reset passed')
-  if(process.argv.includes('--browser')) await (await import('./browser-smoke.js')).browserSmoke(url,app.localToken)
+  if(process.argv.includes('--browser')) await (await import('./browser-smoke.js')).browserSmoke(url,process.env.API_TOKEN)
 } finally {
   if(app){
     await new Promise(resolve=>app.server.close(resolve))

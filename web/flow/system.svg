@@ -18,7 +18,7 @@
 <path d="M890 128 L890 163" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
 <rect x="36" y="164" width="1008" height="76" rx="12" fill="#204d82"/>
 <text x="540" y="196" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Roam dashboard → Node.js HTTP API</text>
-<text x="540" y="221" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Bearer token  ·  Input checks  ·  Transactional order and refund services</text>
+<text x="540" y="221" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Open Demo  ·  Token-protected Live  ·  Transactional orders and refunds</text>
 <path d="M280 240 L280 275" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
 <path d="M800 240 L800 275" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
 <rect x="36" y="276" width="486" height="76" rx="12" fill="#11554f"/>

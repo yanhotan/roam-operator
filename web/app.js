@@ -28,9 +28,9 @@ const title=(name,info,extra='')=>`<div class="title"><div><h1>${esc(name)}</h1>
 const metric=(label,value,note)=>`<div class="tile">${label}<strong>${value}</strong><small>${note}</small></div>`
 const amount=(name,label,value,max,min=0)=>`<label>${label}<input type="number" name="${name}" min="${min}" max="${max}" step=".01" required value="${value}"></label>`
 const options=(list,selected)=>list.map(([v,t])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(t)}</option>`).join('')
-let mode=location.hash||sessionStorage.getItem('roam-mode')!=='live'?'demo':'live'
-let baskets={}
-let token=location.hash?decodeURIComponent(location.hash.slice(1)):sessionStorage.getItem('roam')||''
+let mode='demo',token='',baskets={}
+sessionStorage.removeItem('roam')
+sessionStorage.removeItem('roam-mode')
 if(location.hash) history.replaceState(null,'',location.pathname)
 let data,groups,page='Catalogue',channel='WEB',query='',kind='',region='',cart=[],external='',settlement='',busy=false,timer
 let visible=[],units=[],cartChannel,expiry
@@ -59,19 +59,27 @@ function open(name,html){
   if(!drawer.open) drawer.showModal()
   drawer.scrollTop=0
 }
-function logout(){
+function promptLive(){
   close()
-  sessionStorage.removeItem('roam')
-  sessionStorage.removeItem('roam-mode')
-  baskets={}; mode='demo'; visible=[]; units=[]; cartChannel=undefined; external=settlement=''
-  token=''; cart=[]; data=groups=null; page='Catalogue'; query=kind=region=''
-  $('#view').innerHTML=''
-  $('#shell').hidden=true; $('#login').hidden=false; $('#token').value=''
+  $('#error').textContent=''
+  $('#token').value=''
+  $('#shell').hidden=true
+  $('#login').hidden=false
+  $('#token').focus?.()
+}
+function cancelLogin(){
+  $('#token').value=''
+  $('#login').hidden=true
+  $('#shell').hidden=false
+}
+function logout(){
+  token=''
+  location.reload()
 }
 async function api(path,body,target=mode){
   if(body && target==='live' && !confirm('Save this change to the Live database? It will persist after this session.')) throw Error('No changes saved.')
-  const r=await fetch((target==='demo'?'/demo':'')+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
-  if(r.status===401){logout();throw Error('Access token rejected. Sign in again.')}
+  const r=await fetch((target==='demo'?'/demo':'')+path,{method:body?'POST':'GET',headers:{...(target==='live'?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+  if(r.status===401)throw Object.assign(Error('Live token rejected. Try again or return to Demo.'),{status:401})
   if(!r.ok) throw Error((await r.json()).error+' ('+r.status+')')
   return r.json()
 }
@@ -80,7 +88,9 @@ async function run(fn){
   busy=true
   document.body.classList?.add('waiting')
   try{await fn()}catch(e){
-    if($('#login').hidden) notify(e.message)
+    if(!data) $('#starting').innerHTML='Demo could not load. Check database setup. '+button('Retry','refresh')
+    else if(e.status===401&&mode==='live')logout()
+    else if($('#login').hidden) notify(e.message)
     else $('#error').textContent=e.message
   }finally{busy=false;document.body.classList?.remove('waiting')}
 }
@@ -96,11 +106,13 @@ async function refresh(target=mode){
     mode=target
     visible=[]; query=kind=region=''
   }
-  sessionStorage.setItem('roam-mode',mode)
+  if(mode==='demo')token=''
   data=next
   groups=Object.fromEntries(Object.keys(channels).map((c,i)=>[c,all[i]]))
   units=data.sales.flatMap(s=>s.lines.flatMap(l=>l.units.map(u=>({...u,line:l,sale:s}))))
-  sessionStorage.setItem('roam',token)
+  $('#starting').hidden=true
+  $('#logout').hidden=mode==='demo'
+  $('#token').value=''
   $('#error').textContent=''
   $('#login').hidden=true; $('#shell').hidden=false
   $('#env').textContent=data.demo?'●  Demo mode':'●  Live database'
@@ -252,7 +264,11 @@ async function action(a,id){
       else throw Error('Full screen is unavailable in this browser.')
       return
     }
-    case 'mode':if(id!==mode) await refresh(id);return
+    case 'cancelLogin':return cancelLogin()
+    case 'mode':
+      if(id===mode)return
+      if(id==='live')return promptLive()
+      return refresh('demo')
     case 'wiring':return explainSource()
     case 'resetDemo':
       if(mode!=='demo'||!confirm('Reset all demo orders, prices and carts in this tab? Demo records are shared across tabs. Live data stays unchanged.'))return
@@ -323,7 +339,10 @@ async function submit(form){
       else await api('/admin/credit',{unitId:id,creditUsd:cents(body.value)})
       await refresh();detail(sale);return
     }
-    default:token=$('#token').value.trim();await refresh()
+    default:
+      token=$('#token').value.trim()
+      $('#token').value=''
+      try{await refresh('live')}catch(e){token='';throw e}
   }
 }
 document.addEventListener('click',e=>{
@@ -412,4 +431,4 @@ document.addEventListener('keydown',event=>{
     showTopic(topic+(event.key==='ArrowLeft'?-1:1))
   }
 })
-if(token)run(refresh)
+const startup=run(refresh)

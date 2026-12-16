@@ -12,12 +12,23 @@ export async function exercise(url,token){
  const context=vm.createContext({document:{querySelector:element,body:element('body'),addEventListener(){}},
  location:{hash:''},sessionStorage:{getItem(){},setItem(){},removeItem(){}},crypto,console,
  setTimeout(){},clearTimeout(){},FormData:class{constructor(f){return Object.entries(f.values)}},
- fetch:(path,options)=>fetch(url+path,options)})
+ fetch:(path,options)=>{
+   if(path.startsWith('/demo/'))assert.equal(options.headers.Authorization,undefined)
+   return fetch(url+path,options)
+ }})
  const exec=code=>vm.runInContext(code,context)
  context.topics=topics
  exec(readFileSync('web/app.js','utf8').replace("import {topics} from './guide.js'",""))
  context.testToken=token
- await exec('token=testToken;refresh()')
+ await exec('startup')
+ assert.equal(exec('token'), '')
+ assert.equal(nodes['#login'].hidden,true)
+ const signIn=async()=>{
+   assert.equal(nodes['#login'].hidden,false)
+   nodes['#token'].value=token
+   await exec("submit({dataset:{},values:{}})")
+   assert.equal(nodes['#login'].hidden,true)
+ }
  assert.match(nodes['#results'].innerHTML,/China/)
  await exec("action('nav','How it works')")
  for(const [index,slide] of topics.entries()){
@@ -28,6 +39,13 @@ export async function exercise(url,token){
  await exec("action('slide','3')")
  assert.match(nodes['#guide'].innerHTML,/Demo · .* products/)
  await exec("action('mode','live')")
+ nodes['#token'].value='bad'
+ await assert.rejects(exec("submit({dataset:{},values:{}})"),/token rejected/)
+ assert.equal(exec('mode'),'demo')
+ await exec("action('cancelLogin','')")
+ assert.equal(nodes['#login'].hidden,true)
+ await exec("action('mode','live')")
+ await signIn()
  assert.match(nodes['#guide'].innerHTML,/Live · .* products/)
  await exec("action('mode','demo')")
  console.log('Guide navigation and mode switching passed')
@@ -40,7 +58,9 @@ export async function exercise(url,token){
   await exec("submit({dataset:{form:'price',sku:visible[0][0].sku},values:{sen:'10'}})")
   await exec("action('add','0:0')")
   await exec("action('add','0:0')")
+  assert.equal(exec('token'),'')
   await exec("action('mode','live')")
+  await signIn()
   assert.equal(exec('cart.length'),0)
   assert.equal(exec('data.demo'),false)
   assert.ok(!nodes['#source'].innerHTML.includes('Reset demo'))

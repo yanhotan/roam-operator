@@ -9,8 +9,7 @@ import {randomUUID} from 'node:crypto'
 import {fx,markup} from './catalog.js'
 import {sandbox,seedDemo} from './demo.js'
 const launcher=process.argv.includes('--demo')
-const API_TOKEN=launcher ? randomUUID() : process.env.API_TOKEN
-export const localToken=API_TOKEN
+const API_TOKEN=process.env.API_TOKEN || (launcher && randomUUID())
 const PROVIDER_SECRET=process.env.PROVIDER_SECRET || (launcher && randomUUID())
 const assets=new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]])
 assets.set('/guide.js',['guide.js','text/javascript'])
@@ -68,7 +67,9 @@ export const server=http.createServer(async(req,res)=>{
     const route=demo ? (demoOnly.get(key)??routes.get(key)) : routes.get(key)
     if(demo && route===service.callback) return res.writeHead(404).end('{}')
     if(!route) return res.writeHead(404).end('{}')
-    if(route!==service.callback && req.headers.authorization!=='Bearer '+API_TOKEN)
+    if(demo && req.headers.origin && req.headers.origin!=='http://'+req.headers.host)
+      return res.writeHead(403).end('{}')
+    if(!demo && route!==service.callback && req.headers.authorization!=='Bearer '+API_TOKEN)
       return res.writeHead(401).end('{}')
     let raw=''
     req.setEncoding('utf8')
@@ -88,5 +89,6 @@ export const server=http.createServer(async(req,res)=>{
 export const disconnect=()=>Promise.all([db.$disconnect(),demoDb.close()])
 server.listen(Number(process.env.PORT??3000),'127.0.0.1',()=>{
   const url='http://127.0.0.1:'+server.address().port
-  console.log('Open '+url+(launcher?'#'+encodeURIComponent(API_TOKEN):''))
+  console.log('Open '+url+' for Demo. Select Live to sign in.')
+  if(launcher&&!process.env.API_TOKEN)console.log('Private Live token (valid until restart): '+API_TOKEN)
 })

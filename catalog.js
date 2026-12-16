@@ -4,13 +4,13 @@ import os from 'node:os'
 import path from 'node:path'
 
 export const channels = ['WEB', 'SHOPEE', 'LAZADA']
-export function products() {
-  const file = [process.env.CATALOG, 'provider-products.json', 'plan/provider-products.json',
+export function products(sampleOnly=false) {
+  const file = sampleOnly ? undefined : [process.env.CATALOG, 'provider-products.json', 'plan/provider-products.json',
     path.join(os.homedir(),'Downloads','provider-products.json')].find(f => f && fs.existsSync(f))
   const raw = JSON.parse(fs.readFileSync(file || 'sample.json','utf8').replace(/^\uFEFF/,''))
   const rows = file ? raw.data.list : raw
   if (file) assert.equal(rows.length,570)
-  else console.warn('Sample catalogue only. Supply provider-products.json for all 570.')
+  else if(!sampleOnly) console.warn('Sample catalogue only. Supply provider-products.json for all 570.')
   assert.equal(new Set(rows.map(p=>p.productCode)).size, rows.length)
   return rows.map(p=>({
     sku:p.productCode, region:[...p.countryCodeList].sort().join('+'), kind:p.productType,
