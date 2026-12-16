@@ -9,11 +9,13 @@ export async function exercise(url,token){
  function element(selector){
    return nodes[selector]??={innerHTML:'',textContent:'',append(){},addEventListener(){},showModal(){this.open=true},close(){this.open=false}}
  }
- const context=vm.createContext({document:{querySelector:element,body:element('body'),addEventListener(){}},
+ let offline=true
+ const context=vm.createContext({AbortSignal,document:{querySelector:element,body:element('body'),addEventListener(){}},
  location:{hash:''},sessionStorage:{getItem(){},setItem(){},removeItem(){}},crypto,console,
  setTimeout(){},clearTimeout(){},FormData:class{constructor(f){return Object.entries(f.values)}},
  fetch:(path,options)=>{
    if(path.startsWith('/demo/'))assert.equal(options.headers.Authorization,undefined)
+   if(offline)return Promise.reject(Error('Offline'))
    return fetch(url+path,options)
  }})
  const exec=code=>vm.runInContext(code,context)
@@ -21,6 +23,16 @@ export async function exercise(url,token){
  exec(readFileSync('web/app.js','utf8').replace("import {topics} from './guide.js'",""))
  context.testToken=token
  await exec('startup')
+ assert.equal(nodes['#loadError'].hidden,false)
+ assert.equal(nodes['#loading'].hidden,true)
+ offline=false
+ const retry=exec("run(()=>action('refresh',''),document.querySelector('#loadError button'))")
+ assert.equal(nodes['#loading'].hidden,false)
+ assert.equal(nodes['#loadError'].hidden,true)
+ assert.equal(nodes['#loadError button'].ariaBusy,'true')
+ await retry
+ assert.equal(nodes['#loadError button'].ariaBusy,null)
+ assert.equal(nodes['#starting'].hidden,true)
  assert.equal(exec('token'), '')
  assert.equal(nodes['#login'].hidden,true)
  const signIn=async()=>{

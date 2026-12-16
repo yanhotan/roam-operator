@@ -23,8 +23,8 @@ const plan=p=>p.kind==='DAILY_PACK'?'Day pass':'Data plan'
 const desc=p=>esc(regions[p.region]||p.region)+' · '+esc(p.allowance)+(p.kind==='DAILY_PACK'?'/day':'')+' · '+p.days+'d'
 const button=(label,action,id='',cls='')=>`<button type="button" class="${cls}" data-do="${action}" data-id="${esc(id)}">${esc(label)}</button>`
 const pill=(t,cls='')=>`<span class="pill ${cls}">${esc(t)}</span>`
-const empty=t=>`<div class="empty">${esc(t)}</div>`
-const table=(heads,rows,msg='No matching records')=>rows.length?`<div class="scroller"><table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:empty(msg)
+const empty=(t,action='')=>`<div class="empty">${esc(t)}${action?'<br>'+action:''}</div>`
+const table=(heads,rows,msg='No matching records',action='')=>rows.length?`<div class="scroller"><table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:empty(msg,action)
 const row=(...cells)=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>'
 const title=(name,info,extra='')=>`<div class="title"><div><h1>${esc(name)}</h1><p>${esc(info)}</p></div>${extra}</div>`
 function metric(label,values){
@@ -46,7 +46,7 @@ sessionStorage.removeItem('roam')
 sessionStorage.removeItem('roam-mode')
 if(location.hash) history.replaceState(null,'',location.pathname)
 let data,groups,page='Catalogue',channel='WEB',query='',kind='',region='',cart=[],external='',settlement='',busy=false,timer
-let visible=[],units=[],cartChannel,expiry
+let visible=[],units=[],cartChannel,expiry,orderQuery=''
 function clearPrivateView(){
   if(drawer.querySelector?.('[data-private]')) close()
 }
@@ -95,21 +95,39 @@ async function api(path,body,target=mode){
     if(!globalThis.roamOrigin)throw Error('Live is unavailable on this demo site.')
   }
   if(body && target==='live' && !confirm('Save this change to the Live database? It will persist after this session.')) throw Error('No changes saved.')
-  const r=await fetch((globalThis.roamOrigin||'')+(target==='demo'?'/demo':'')+path,{method:body?'POST':'GET',headers:{...(target==='live'?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+  const r=await fetch((globalThis.roamOrigin||'')+(target==='demo'?'/demo':'')+path,{
+    method:body?'POST':'GET',signal:body?undefined:AbortSignal.timeout(20000),
+    headers:{...(target==='live'?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},
+    body:body?JSON.stringify(body):undefined
+  })
   if(r.status===401)throw Object.assign(Error('Live token rejected. Try again or return to Demo.'),{status:401})
   if(!r.ok) throw Error((await r.json()).error+' ('+r.status+')')
   return r.json()
 }
-async function run(fn){
+async function run(fn,control){
   if(busy)return
   busy=true
+  const initial=!data
+  if(initial){
+    $('#loading').hidden=false
+    $('#loadError').hidden=true
+  }
+  if(control)control.ariaBusy='true'
   document.body.classList?.add('waiting')
   try{await fn()}catch(e){
-    if(!data) $('#starting').innerHTML='Demo could not load. Check database setup. '+button('Retry','refresh')
+    if(initial){
+      $('#loading').hidden=true
+      $('#loadError').hidden=false
+      $('#loadError button').focus?.()
+    }
     else if(e.status===401&&mode==='live')logout()
     else if($('#login').hidden) notify(e.message)
     else $('#error').textContent=e.message
-  }finally{busy=false;document.body.classList?.remove('waiting')}
+  }finally{
+    if(control)control.ariaBusy=null
+    busy=false
+    document.body.classList?.remove('waiting')
+  }
 }
 async function refresh(target=mode){
   const read=path=>api(path,undefined,target)
@@ -121,19 +139,19 @@ async function refresh(target=mode){
     baskets[mode]={cart,cartChannel,external,settlement}
     ;({cart=[],cartChannel,external='',settlement=''}=baskets[target]||{})
     mode=target
-    visible=[]; query=kind=region=''
+    visible=[]; query=kind=region=orderQuery=''
   }
   if(mode==='demo')token=''
   data=next
   groups=Object.fromEntries(Object.keys(channels).map((c,i)=>[c,all[i]]))
   units=data.sales.flatMap(s=>s.lines.flatMap(l=>l.units.map(u=>({...u,line:l,sale:s}))))
-  $('#starting').hidden=true
   $('#logout').hidden=mode==='demo'
   $('#token').value=''
   $('#error').textContent=''
   $('#login').hidden=true; $('#shell').hidden=false
   $('#env').textContent=data.demo?'●  Demo mode':'●  Live database'
   render()
+  $('#starting').hidden=true
 }
 function cartLabel(){
   const count=cart.reduce((a,p)=>a+p.quantity,0)
@@ -164,8 +182,8 @@ function render(){
     catalogue()
   } else if(page==='Orders'){
     view.innerHTML=title('Orders','Review purchases and manage individual eSIMs.',button('+ New order','nav','Catalogue','primary'))+
-    '<section class="panel"><div class="tools"><input id="orderSearch" aria-label="Search orders" placeholder="Search reference or channel"></div><div id="results"></div></section>'
-    orders('')
+    `<section class="panel"><div class="tools"><input type="search" id="orderSearch" aria-label="Search orders" placeholder="Search reference or channel" value="${esc(orderQuery)}"></div><div id="results"></div></section>`
+    orders(orderQuery)
   } else if(page==='Refunds'){
     const refunded=units.filter(u=>u.refund)
     view.innerHTML=title('Refunds','Buyer repayments and manual provider credits.',button('Find an order','nav','Orders'))+
@@ -182,14 +200,14 @@ function catalogue(){
     const p=cells[0],days=cells.map(p=>p.days),prices=cells.map(p=>p.sen)
     const range=(a,f=String)=>f(Math.min(...a))+(Math.max(...a)!==Math.min(...a)?' – '+f(Math.max(...a)):'')
     return row(`<div class="row"><span class="flag ${esc(p.region)}">${esc(p.region)}</span><b>${esc(regions[p.region])}</b></div>`,plan(p),range(days)+(days.every(d=>d===1)?' day':' days'),cells.length,range(prices,money),button('View →','plans',i,'link'))
-  }))
+  }),'No plans match these filters.',button('Clear filters','clearFilters'))
 }
 function orders(q){
   $('#results').innerHTML=table(['Reference','Channel','Created (MYT)','eSIMs','Status',''],data.sales.filter(s=>(s.external+' '+channels[s.channel]).toLowerCase().includes(q.toLowerCase())).map(s=>{
     const list=s.lines.flatMap(l=>l.units)
     const state=list.some(u=>u.state==='PENDING')?pill('Pending','warn'):list.some(u=>u.refund)?pill('Refund activity','warn'):list.some(u=>u.state==='FAILED')?pill('Issue failed','bad'):pill('Issued')
     return row('<b>'+esc(s.external)+'</b>',channels[s.channel],date(s.createdAt),list.length,state,button('Open','order',s.id))
-  }),'No orders found. Add plans from the catalogue to get started.')
+  }),q?'No orders match this search.':'No orders yet.',q?button('Clear search','clearFilters'):button('Browse plans','nav','Catalogue'))
 }
 function reports(){
   // The browser demo stores orders newest first, unlike the API report.
@@ -305,6 +323,12 @@ async function action(a,id){
       if(document.fullscreenElement)await document.exitFullscreen()
       close();page=id;render();return
     case 'refresh':await refresh();return notify('Workspace updated')
+    case 'clearFilters':
+      if(page==='Orders')orderQuery=''
+      else query=kind=region=''
+      render()
+      $(page==='Orders'?'#orderSearch':'#search').focus()
+      return
     case 'channel':channel=id;render();return
     case 'close':return close()
     case 'plans':return plans(i)
@@ -371,16 +395,16 @@ async function submit(form){
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-do]')
-  if(el)run(()=>action(el.dataset.do,el.dataset.id||''))
+  if(el)run(()=>action(el.dataset.do,el.dataset.id||''),el)
 })
 document.addEventListener('submit',e=>{
   e.preventDefault()
-  run(()=>submit(e.target))
+  run(()=>submit(e.target),e.submitter)
 })
 document.addEventListener('input',({target:t})=>{
   if(t.id==='topic')showTopic(Number(t.value))
   if(t.id==='search'){query=t.value;catalogue()}
-  if(t.id==='orderSearch')orders(t.value)
+  if(t.id==='orderSearch'){orderQuery=t.value;orders(orderQuery)}
   if(t.id==='kind'||t.id==='region'){
     if(t.id==='kind')kind=t.value
     else region=t.value

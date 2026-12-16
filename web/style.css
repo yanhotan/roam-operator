@@ -109,7 +109,39 @@ code{overflow-wrap:anywhere;white-space:normal}
 .bar div{height:100%;background:var(--accent)}.bar .loss{background:#ca5361}
 @media(max-width:950px){aside{width:190px;padding:20px 9px}main{margin-left:190px}}
 @media(max-width:760px){aside{position:static;width:100%;display:block;padding:12px}.brand{margin:0 5px 8px;font-size:22px}aside small,#crumb,#env{display:none}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}nav:after{display:none}nav button{width:100%;font-size:13px;justify-content:center;padding:9px 3px}nav button:last-child{margin:0}.brand .mark{width:32px;height:32px}.actions [data-do="refresh"] span{display:none}.tools:before{left:26px;top:27px}.tools:after{left:36px;top:40px}.tools input{flex:auto}.title p{font-size:14px}aside button{width:auto;white-space:nowrap;padding:9px;gap:5px}nav svg{display:none}footer{position:absolute;right:10px;top:5px;border:0;padding:0}main{margin:0}header{justify-content:flex-end;min-height:0;padding:10px 4%}article{padding-top:22px}h1{font-size:25px}.tools>*{width:100%}.tools{padding:12px;gap:8px}dialog{padding:18px}th,td{padding:12px}}
-.waiting button{cursor:progress;opacity:.78}
+.waiting button:not(:disabled){cursor:progress}
+button[aria-busy=true]{position:relative;color:transparent!important}
+button[aria-busy=true]::after{content:"";position:absolute;inset:0;margin:auto;width:14px;height:14px;border:2px solid var(--accent);border-right-color:transparent;border-radius:50%}
+button.primary[aria-busy=true]::after{border-color:white transparent white white}
+#starting:not([hidden])~*,#shell:has(#starting:not([hidden])) footer{display:none}
+.empty button{margin-top:14px}
+#loading i,nav>i{display:block;background:#e2e7ef;border-radius:4px;height:14px;width:100%}
+nav>i{background:#ffffff20;width:65%;margin:17px 12px}
+#loading header{color:var(--muted);justify-content:space-between}
+#loading header a{color:var(--accent);line-height:38px;animation:show-reload 0s 10s backwards}
+@keyframes show-reload{from{visibility:hidden}to{visibility:visible}}
+#loading article{border-top:58px solid #eef1f6}
+.skeleton-title{margin-bottom:28px}
+#loading .skeleton-title i:first-child{width:min(240px,65%);height:35px;margin-bottom:14px}
+#loading .skeleton-title i:last-child{width:min(460px,88%)}
+#loading .tile i{width:54%}
+#loading .tile i+i{width:72%;height:28px}
+#loading .tile:first-child i+i{height:42px}
+.skeleton-tools,.skeleton-row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;padding:17px 19px}
+#loading .skeleton-tools i{height:44px}
+.skeleton-row{grid-template-columns:24% 16% 18% 9%;justify-content:space-between;border-top:1px solid var(--line);padding-block:26px}
+.skeleton-row:nth-child(odd) i:first-child{width:72%}
+@media(max-width:760px){
+ nav>i{margin:12px auto}
+ #loading article{border-top-width:88px}
+ .skeleton-tools{grid-template-columns:1fr;gap:8px;padding:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #loading i,nav>i{animation:pulse 1.2s ease-in-out infinite alternate}
+ button[aria-busy=true]::after{animation:spin .8s linear infinite}
+}
+@keyframes pulse{to{opacity:.48}}
+@keyframes spin{to{transform:rotate(360deg)}}
 dialog .title h2{overflow-wrap:anywhere;max-width:75%}
 dialog .line .row{margin-top:9px}
 dialog .line .spread{margin:5px 0}
