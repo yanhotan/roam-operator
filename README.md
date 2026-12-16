@@ -13,7 +13,15 @@ npm run e2e
 npm run demo
 ```
 
-Open the full local link printed by the demo server. The fragment contains a temporary token. Treat the link as private. The app removes the fragment and stores the token in session storage. Sign out clears the session in that tab. Restarting demo mode generates a fresh token. Demo mode enables simulated provider results and writes to the local database. Use only test data. For normal mode set API_TOKEN and PROVIDER_SECRET, run npm start and sign in at http://127.0.0.1:3000. The simulator is disabled in normal mode.
+Open the full local link printed by the demo server. The fragment contains a temporary token. Treat the link as private. The app removes the fragment and stores the token in session storage. Sign out clears the session in that tab. Restarting demo mode generates a fresh token. The generated credential is an operator credential with access to both data sources. Keep it private. For a stable operator token and webhook secret set API_TOKEN and PROVIDER_SECRET, run npm start and sign in at http://127.0.0.1:3000.
+
+### Switch between Demo and Live
+
+Both launch commands provide the same two-position switch in the header. The local link starts on Demo. The selection is per tab. Changing sources keeps the current page and channel and restores each cart independently. Reload clears draft carts. A failed switch keeps the previous data source selected.
+
+- **Demo** opens a disposable SQLite database shared by this server's tabs. It uses the same Prisma schema, service functions and catalogue file as setup, with no copied Live orders, credentials or prices. Explore demo points to specific examples among 12 seeded orders. Use Reset demo to replay the walkthrough. Restarting creates a fresh demo database. An abrupt shutdown may leave an ignored demo-UUID.db file behind.
+- **Live** loads the working island.db database and prompts before saving changes in the UI. How it connects describes the API and integration boundaries. This switch selects data, not permissions. Both sources require the trusted operator credential. The API accepts signed provider callbacks only at POST /provider for Live. No external purchase worker, payment gateway or marketplace credentials are connected. Demo actions cannot issue Live units.
+- Requests use explicit paths. For instance GET /demo/dashboard reads Demo and GET /dashboard reads Live. The simulator and reset handlers exist only at POST /demo/simulate and POST /demo/reset.
 
 ### Suggested walkthrough
 
@@ -25,7 +33,7 @@ Open the full local link printed by the demo server. The fragment contains a tem
 
 ### End-to-end checks
 
-npm run e2e reads the local SQLite schema after setup, creates an isolated temporary database, seeds it, starts the server on a random loopback port and exercises all three channels. It tests authentication, price overrides, order replay, signed callbacks, failures, refund suppression and reporting. A small DOM stand-in runs the frontend handlers against the same HTTP service. These tests do not alter the working database. Node may display an experimental SQLite warning.
+npm run e2e reads the local SQLite schema after setup, creates an isolated temporary database, seeds it, starts the server on a random loopback port and exercises all three channels. It tests authentication, price overrides, order replay, signed callbacks, failures, refund suppression and reporting. A small DOM stand-in runs the frontend handlers against the same HTTP service. They also verify separate carts, blocked cross-source simulation, and an unchanged Live dashboard after a demo reset. These tests do not alter the working database. Node may display an experimental SQLite warning.
 
 For native browser coverage with installed Microsoft Edge, run the optional commands below. Use BROWSER_CHANNEL=chrome for Google Chrome. The script checks desktop checkout, delivery, refund, failure and mobile reporting.
 
@@ -34,7 +42,7 @@ npm install --no-save playwright-core
 npm run e2e -- --browser
 ```
 
-GET /dashboard returns sales, unit states, recent price changes and profit metrics without LPAs. GET /delivery?id=UNIT_ID retrieves one available code on demand. POST /simulate is restricted to authenticated demo sessions. The interface is for a trusted operator and uses a shared admin credential. Real deployments need role separation and paging of dashboard data. The sample catalogue is clearly labelled. The full file can also be placed at plan/provider-products.json before setup.
+GET /dashboard returns sales, unit states, recent price changes and profit metrics without LPAs. GET /delivery?id=UNIT_ID retrieves one available code on demand. POST /demo/simulate is restricted to the isolated demo database. The interface is for a trusted operator and uses a shared admin credential. Real deployments need role separation and paging of dashboard data. The sample catalogue is clearly labelled. The full file can also be placed at plan/provider-products.json before setup.
 
 ## Catalogue and order API
 

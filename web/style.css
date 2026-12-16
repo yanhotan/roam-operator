@@ -91,3 +91,16 @@ dialog .line+.line{padding-top:20px}
  #results tr td:first-child b{max-width:100px;overflow-wrap:anywhere}
  dialog .title{top:-18px}
 }
+
+#modes{display:flex;background:#eaf0ef;padding:4px;border-radius:12px;gap:3px}
+#modes button{margin:0;min-width:78px;border:0;background:transparent;color:#45605d;padding:7px 16px}
+#modes button[aria-pressed=true]{color:white;background:#08695c;box-shadow:0 2px 5px #0e383329}
+#modes button[aria-pressed=true][data-id=demo]{background:#55438e}
+#source{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4%;background:#eeebf9;color:#443574;font-size:13px}
+#source.live{background:#def2e9;color:#134e41}
+#source button{color:inherit;border-color:currentColor;background:transparent;padding:6px 10px;font-size:12px;white-space:nowrap}
+#source button:hover{background:#ffffff80}
+#source b{margin-right:9px}
+#source .row{flex-wrap:nowrap}
+@media(max-width:1050px){#crumb{display:none}header{justify-content:space-between}}
+@media(max-width:760px){#source{align-items:start;flex-direction:column;gap:7px}#modes button{min-width:0;padding:7px 12px}header button{padding:8px;margin-left:4px}header{gap:4px}}

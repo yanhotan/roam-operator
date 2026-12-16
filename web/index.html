@@ -12,7 +12,7 @@
 <div id="shell" hidden>
 <aside><div class="brand"><span class="mark">◎</span>Roam</div><small>WORKSPACE</small><nav id="nav"></nav>
 <footer><div id="env"></div><button data-do="logout">Sign out</button></footer></aside>
-<main><header><span id="crumb"></span><div><button data-do="refresh" title="Refresh data">↻ Refresh</button><button id="cart" class="primary" data-do="cart"></button></div></header>
-<article id="view"></article></main></div>
+<main><header><span id="crumb"></span><div id="modes" role="group" aria-label="Data source"></div><div><button data-do="refresh" title="Refresh data">↻ Refresh</button><button id="cart" class="primary" data-do="cart"></button></div></header>
+<section id="source" aria-live="polite"></section><article id="view"></article></main></div>
 <dialog id="drawer"></dialog><div role="status" id="toast" hidden></div>
 </body></html>

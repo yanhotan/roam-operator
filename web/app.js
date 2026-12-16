@@ -26,6 +26,8 @@ const title=(name,info,extra='')=>`<div class="title"><div><h1>${esc(name)}</h1>
 const metric=(label,value,note)=>`<div class="tile">${label}<strong>${value}</strong><small>${note}</small></div>`
 const amount=(name,label,value,max,min=0)=>`<label>${label}<input type="number" name="${name}" min="${min}" max="${max}" step=".01" required value="${value}"></label>`
 const options=(list,selected)=>list.map(([v,t])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(t)}</option>`).join('')
+let mode=location.hash||sessionStorage.getItem('roam-mode')!=='live'?'demo':'live'
+let baskets={}
 let token=location.hash?decodeURIComponent(location.hash.slice(1)):sessionStorage.getItem('roam')||''
 if(location.hash) history.replaceState(null,'',location.pathname)
 let data,groups,page='Catalogue',channel='WEB',query='',kind='',region='',cart=[],external='',settlement='',busy=false,timer
@@ -58,12 +60,15 @@ function open(name,html){
 function logout(){
   close()
   sessionStorage.removeItem('roam')
+  sessionStorage.removeItem('roam-mode')
+  baskets={}; mode='demo'; visible=[]; units=[]; cartChannel=undefined; external=settlement=''
   token=''; cart=[]; data=groups=null; page='Catalogue'; query=kind=region=''
   $('#view').innerHTML=''
   $('#shell').hidden=true; $('#login').hidden=false; $('#token').value=''
 }
-async function api(path,body){
-  const r=await fetch(path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+async function api(path,body,target=mode){
+  if(body && target==='live' && !confirm('Save this change to the Live database? It will persist after this session.')) throw Error('No changes saved.')
+  const r=await fetch((target==='demo'?'/demo':'')+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
   if(r.status===401){logout();throw Error('Access token rejected. Sign in again.')}
   if(!r.ok) throw Error((await r.json()).error+' ('+r.status+')')
   return r.json()
@@ -77,21 +82,38 @@ async function run(fn){
     else $('#error').textContent=e.message
   }finally{busy=false;document.body.classList?.remove('waiting')}
 }
-async function refresh(){
-  const [next,all]=await Promise.all([api('/dashboard'),Promise.all(Object.keys(channels).map(c=>api('/listings?channel='+c)))])
+async function refresh(target=mode){
+  const read=path=>api(path,undefined,target)
+  const [next,all]=await Promise.all([read('/dashboard'),Promise.all(Object.keys(channels).map(c=>read('/listings?channel='+c)))])
+  if(next.demo!==(target==='demo')) throw Error('Unexpected data source. Refresh this page.')
+  if(target!==mode){
+    close()
+    $('#toast').hidden=true
+    baskets[mode]={cart,cartChannel,external,settlement}
+    ;({cart=[],cartChannel,external='',settlement=''}=baskets[target]||{})
+    mode=target
+    visible=[]; query=kind=region=''
+  }
+  sessionStorage.setItem('roam-mode',mode)
   data=next
   groups=Object.fromEntries(Object.keys(channels).map((c,i)=>[c,all[i]]))
   units=data.sales.flatMap(s=>s.lines.flatMap(l=>l.units.map(u=>({...u,line:l,sale:s}))))
   sessionStorage.setItem('roam',token)
   $('#error').textContent=''
   $('#login').hidden=true; $('#shell').hidden=false
-  $('#env').textContent=data.demo?'●  Demo mode':'●  Local workspace'
+  $('#env').textContent=data.demo?'●  Demo mode':'●  Live database'
   render()
 }
 function cartLabel(){
   $('#cart').textContent='Cart · '+cart.reduce((a,p)=>a+p.quantity,0)
 }
 function render(){
+  $('#modes').innerHTML=['demo','live'].map(m=>
+    `<button data-do="mode" data-id="${m}" aria-pressed="${m===mode}">${m==='demo'?'Demo':'Live'}</button>`).join('')
+  $('#source').className=mode
+  $('#source').innerHTML=data.demo?
+    '<div><b>Demo sandbox</b>Sample orders · Changes stay here until reset or restart.</div><div class="row">'+button('Explore demo','wiring')+button('Reset demo','resetDemo')+'</div>':
+    '<div><b>Live database</b>Changes are saved locally. External services are simulated.</div>'+button('How it connects','wiring')
   $('#nav').innerHTML=Object.keys(icons).map(n=>button(n,'nav',n,page===n?'active':'').replace('>'+n,'>'+icon(n)+n)).join('')
   $('#crumb').textContent='Operations   /   '+page
   cartLabel()
@@ -199,10 +221,33 @@ async function savePrice(sku,sen){
   await refresh()
   notify('Price updated')
 }
+function explainSource(){
+  const waiting=units.filter(u=>u.state==='PENDING').length
+  const credits=units.filter(u=>u.refund?.creditUsd===null).length
+  const stats=`<div class="line"><h3>${data.products} products · ${data.sales.length} orders</h3><p>${waiting} pending eSIMs · ${credits} credits to review</p></div>`
+  if(data.demo) return open('Explore the demo',stats+
+    '<div class="line"><h3>1. Fulfil a pending order</h3><p>Open DEMO-1031 in Orders. Simulate success to reveal a private installation code, or failure to inspect the error state.</p>'+button('View orders','nav','Orders','link')+'</div>'+
+    '<div class="line"><h3>2. Review a partial refund</h3><p>DEMO-1028 has three eSIMs with one refunded. DEMO-1030 is waiting for a manual provider credit.</p>'+button('Review refunds','nav','Refunds','link')+'</div>'+
+    '<div class="line"><h3>3. Compare channel profit</h3><p>Check how buyer refunds and provider credits affect total profit.</p>'+button('Open reports','nav','Reports','link')+'</div>'+
+    '<div class="line"><h3>4. Try a new price</h3><p>Edit a marketplace plan in Catalogue and inspect the simulated payload under Price sync.</p>'+button('View price sync','nav','Price sync','link')+'</div>')
+  open('How Live connects',stats+
+    '<div class="line"><h3>Browser → HTTP API → Prisma</h3><p>Live reads the local island.db database. Refresh loads saved orders, catalogue prices and reports. Each write asks for confirmation.</p></div>'+
+    '<div class="line"><h3>Order intake</h3><p>POST /orders accepts paid order details. Checkout records them locally. No automatic marketplace imports or payment collection are configured.</p></div>'+
+    '<div class="line"><h3>Provider fulfilment</h3><p>GET /requests lists pending purchases. POST /provider accepts signed results. No outbound worker is connected. Simulator buttons are restricted to Demo.</p></div>'+
+    '<div class="line"><h3>Prices and refunds</h3><p>Price sync records mock payloads. Refunds and provider credits are manual records. No money moves or marketplace listings change.</p></div>')
+}
 async function action(a,id){
   const [i,j]=id.split(':').map(Number)
   const u=units.find(x=>x.id===id)
   switch(a){
+    case 'mode':if(id!==mode) await refresh(id);return
+    case 'wiring':return explainSource()
+    case 'resetDemo':
+      if(mode!=='demo'||!confirm('Reset all demo orders, prices and carts in this tab? Demo records are shared across tabs. Live data stays unchanged.'))return
+      await api('/reset',{})
+      cart=[];cartChannel=undefined;external=settlement=''
+      delete baskets.demo
+      await refresh();return notify('Demo restored')
     case 'logout':return logout()
     case 'nav':close();page=id;render();return
     case 'refresh':await refresh();return notify('Workspace updated')

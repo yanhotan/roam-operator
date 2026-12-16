@@ -39,6 +39,13 @@ try {
   }
   await api('/dashboard',null,401,'wrong')
   await api('/provider',{sign:'invalid'},403)
+  await api('/reset',{},404)
+  await api('/demo/provider',{},404)
+  await api('/demo/dashboard',null,401,'wrong')
+  const demo=await api('/demo/dashboard')
+  assert.equal(demo.demo,true)
+  assert.equal(demo.sales.length,12)
+  assert.equal(demo.pushes.length,3)
   const channels=['WEB','SHOPEE','LAZADA']
   const [summary,...groups]=await Promise.all([api('/dashboard'),...channels.map(c=>api('/listings?channel='+c))])
   assert.equal(summary.sales.length,0)
@@ -66,8 +73,14 @@ try {
     await api('/provider',event)
     await api('/provider',event)
     assert.equal((await api('/delivery?id='+first.id)).unit.lpa,'LPA:test')
-    await api('/simulate',{unitId:second.id,success:true})
-    await api('/simulate',{unitId:third.id,success:false})
+    await api('/simulate',{unitId:second.id,success:true},404)
+    await api('/demo/simulate',{unitId:second.id,success:true},404)
+    for(const [u,code] of [[second,'0000'],[third,'5044']]){
+      const result={code,data:{eventType:1,orderInfo:{
+        channelOrderNo:u.id,orderNo:randomUUID(),qrCode:'LPA:other'}}}
+      result.sign=signature(result,process.env.PROVIDER_SECRET)
+      await api('/provider',result)
+    }
     assert.equal((await api('/requests')).length,0)
     const refund={unitId:first.id,buyerSen:500,reason:'USED'}
     await api('/refunds',refund)
@@ -86,6 +99,13 @@ try {
     console.log(channel,'HTTP lifecycle passed')
   }
   await (await import('./frontend-smoke.js')).exercise(url,app.localToken)
+  const beforeReset=await api('/dashboard')
+  assert.equal(beforeReset.sales.length,3)
+  assert.equal((await api('/demo/dashboard')).sales.length,15)
+  await api('/demo/reset',{})
+  assert.equal((await api('/demo/dashboard')).sales.length,12)
+  assert.deepEqual(await api('/dashboard'),beforeReset)
+  console.log('Live isolation and demo reset passed')
   if(process.argv.includes('--browser')) await (await import('./browser-smoke.js')).browserSmoke(url,app.localToken)
 } finally {
   if(app){

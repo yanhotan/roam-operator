@@ -6,18 +6,20 @@ import * as service from './service.js'
 import {readFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {fx,markup} from './catalog.js'
-const demo=process.argv.includes('--demo')
-const API_TOKEN=demo ? randomUUID() : process.env.API_TOKEN
+import {sandbox,seedDemo} from './demo.js'
+const launcher=process.argv.includes('--demo')
+const API_TOKEN=launcher ? randomUUID() : process.env.API_TOKEN
 export const localToken=API_TOKEN
-const PROVIDER_SECRET=process.env.PROVIDER_SECRET || (demo && randomUUID())
+const PROVIDER_SECRET=process.env.PROVIDER_SECRET || (launcher && randomUUID())
 const assets=new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]])
 if(!API_TOKEN||!PROVIDER_SECRET) throw Error('Set API_TOKEN and PROVIDER_SECRET')
 const db=new PrismaClient(process.env.TEST_DB ? {datasourceUrl:process.env.TEST_DB} : {})
+const demoDb=sandbox(db)
 const routes=new Map([
   ['GET /delivery',(tx,_,url)=>tx.delivery.findUniqueOrThrow({
     where:{unitId:url.searchParams.get('id')},select:{unit:{select:{lpa:true}}}
   })],
-  ['GET /dashboard',async tx=>{
+  ['GET /dashboard',async (tx,body,url,demo)=>{
     const [orders,pushes,products]=await Promise.all([
       tx.sale.findMany({orderBy:{id:'desc'},include:{lines:{include:{
         offer:{include:{product:true}},
@@ -36,7 +38,8 @@ const routes=new Map([
   ['GET /deliveries',tx=>tx.delivery.findMany({include:{unit:{select:{lpa:true,line:{select:{saleId:true}}}}}})],
   ['GET /pushes',tx=>tx.pricePush.findMany()]
 ])
-if(demo) routes.set('POST /simulate',async(tx,{unitId,success})=>{
+const demoOnly=new Map([['POST /reset',seedDemo]])
+demoOnly.set('POST /simulate',async(tx,{unitId,success})=>{
   check(typeof unitId==='string' && typeof success==='boolean')
   await tx.unit.findUniqueOrThrow({where:{id:unitId}})
   return service.callback(tx,{code:success?'0000':'5044',data:{eventType:1,
@@ -54,7 +57,10 @@ export const server=http.createServer(async(req,res)=>{
       res.setHeader('Referrer-Policy','no-referrer')
       return res.end(await readFile(new URL('./web/'+file,import.meta.url)))
     }
-    const route=routes.get(req.method+' '+url.pathname)
+    const demo=url.pathname.startsWith('/demo/')
+    const key=req.method+' '+(demo?url.pathname.slice(5):url.pathname)
+    const route=demo ? (demoOnly.get(key)??routes.get(key)) : routes.get(key)
+    if(demo && route===service.callback) return res.writeHead(404).end('{}')
     if(!route) return res.writeHead(404).end('{}')
     if(route!==service.callback && req.headers.authorization!=='Bearer '+API_TOKEN)
       return res.writeHead(401).end('{}')
@@ -64,7 +70,8 @@ export const server=http.createServer(async(req,res)=>{
     const body=JSON.parse(raw||'{}')
     if(route===service.callback && signature(body,PROVIDER_SECRET)!==body.sign)
       return res.writeHead(403).end('{}')
-    const result=await db.$transaction(tx=>route(tx,body,url),{timeout:15000})
+    const store=demo?await demoDb.get():db
+    const result=await store.$transaction(tx=>route(tx,body,url,demo),{timeout:30000,maxWait:10000})
     res.end(JSON.stringify(result))
   } catch(e){
     const status=e.status || (e instanceof SyntaxError ? 400 : e.code==='P2025'?404:
@@ -72,8 +79,8 @@ export const server=http.createServer(async(req,res)=>{
     res.writeHead(status).end(JSON.stringify({error:e.status?e.message:'Request failed',status}))
   }
 })
-export const disconnect=()=>db.$disconnect()
+export const disconnect=()=>Promise.all([db.$disconnect(),demoDb.close()])
 server.listen(Number(process.env.PORT??3000),'127.0.0.1',()=>{
   const url='http://127.0.0.1:'+server.address().port
-  console.log('Open '+url+(demo?'#'+encodeURIComponent(API_TOKEN):''))
+  console.log('Open '+url+(launcher?'#'+encodeURIComponent(API_TOKEN):''))
 })
