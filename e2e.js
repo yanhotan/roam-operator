@@ -15,6 +15,9 @@ const dest=new DatabaseSync(file)
 try {
   for(const {sql} of source.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type DESC").all()) dest.exec(sql)
 } finally {source.close();dest.close()}
+// This suite exercises the local dashboard even in an API-only environment.
+delete process.env.HOSTED_API
+delete process.env.FRONTEND_ORIGIN
 process.env.TEST_DB='file:'+file
 process.env.API_TOKEN=randomUUID()
 process.env.PROVIDER_SECRET=randomUUID()

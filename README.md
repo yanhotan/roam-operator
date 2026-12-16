@@ -2,7 +2,7 @@
 
 A responsive internal dashboard for Website, Shopee and Lazada. The browser uses the same HTTP API and Prisma database as the order service. Static HTML, CSS and browser JavaScript ship with the server. No frontend build step is required.
 
-[Run the dashboard](#open-the-dashboard) · [Grouping algorithm](#listing-design) · [API walkthrough](#api-walkthrough) · [Test coverage](#end-to-end-checks)
+[Deploy on Vercel](DEPLOY.md) · [Run the dashboard](#open-the-dashboard) · [Grouping algorithm](#listing-design) · [API walkthrough](#api-walkthrough) · [Test coverage](#end-to-end-checks)
 
 ## How it works
 
@@ -89,6 +89,10 @@ This proposed design preserves the service boundaries of the local app. The curr
 Start the server below, open **How it works** in the sidebar and select **Present**. Use the left and right arrow keys or the topic menu. Press **Esc** to exit full screen. Each diagram links to the relevant dashboard page. The sample diagram stays fixed for comparison while the figures below it update with the selected data source.
 
 Try **Demo → Orders → DEMO-1028** to review a partial refund. Then open **Reports** to see how the credit changes contribution. Use **Live** to inspect the saved records without resetting the demo.
+
+## Hosted demo
+
+The Vercel build runs in the browser with 160 sample products and 12 example orders. Changes disappear on reload. No database or secrets are required. Live is disabled until the optional API is configured. The diagrams describe the backend implementation and future roadmap. For a persistent deployment, see [the deployment guide](DEPLOY.md).
 
 ## Open the dashboard
 

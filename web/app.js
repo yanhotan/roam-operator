@@ -83,8 +83,12 @@ function logout(){
   location.reload()
 }
 async function api(path,body,target=mode){
+  if(globalThis.roamPreview){
+    if(target==='demo')return globalThis.roamPreview(path,body)
+    if(!globalThis.roamOrigin)throw Error('Live is unavailable on this demo site.')
+  }
   if(body && target==='live' && !confirm('Save this change to the Live database? It will persist after this session.')) throw Error('No changes saved.')
-  const r=await fetch((target==='demo'?'/demo':'')+path,{method:body?'POST':'GET',headers:{...(target==='live'?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+  const r=await fetch((globalThis.roamOrigin||'')+(target==='demo'?'/demo':'')+path,{method:body?'POST':'GET',headers:{...(target==='live'?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
   if(r.status===401)throw Object.assign(Error('Live token rejected. Try again or return to Demo.'),{status:401})
   if(!r.ok) throw Error((await r.json()).error+' ('+r.status+')')
   return r.json()
@@ -131,11 +135,11 @@ function cartLabel(){
 }
 function render(){
   $('#modes').innerHTML=['demo','live'].map(m=>
-    `<button data-do="mode" data-id="${m}" aria-pressed="${m===mode}">${m==='demo'?'Demo':'Live'}</button>`).join('')
+    `<button data-do="mode" data-id="${m}" aria-pressed="${m===mode}" ${m==='live'&&globalThis.roamPreview&&!globalThis.roamOrigin?'disabled title="Live requires a configured backend"':''}>${m==='demo'?'Demo':'Live'}</button>`).join('')
   $('#source').className=mode
   $('#source').innerHTML=data.demo?
-    '<div><b>Demo sandbox</b>Changes clear on reset or restart.</div><div class="row">'+button('Explore demo','wiring')+button('Reset demo','resetDemo')+'</div>':
-    '<div><b>Live database</b>Changes are saved locally. External services are simulated.</div>'+button('How it connects','wiring')
+    '<div><b>Demo sandbox</b>'+(globalThis.roamPreview?'Browser simulation · Reload to reset.':'Changes clear on reset or restart.')+'</div><div class="row">'+button('Explore demo','wiring')+button('Reset demo','resetDemo')+'</div>':
+    '<div><b>Live database</b>Changes persist in the database. External services are simulated.</div>'+button('How it connects','wiring')
   $('#nav').innerHTML=Object.keys(icons).map(n=>
     `<button data-do="nav" data-id="${n}" ${page===n?'aria-current="page"':''}>${icon(n)}${n}</button>`).join('')
   $('#crumb').innerHTML='Operations <span aria-hidden="true">/</span> <b>'+esc(page)+'</b>'
@@ -256,7 +260,7 @@ function explainSource(){
     '<div class="line"><h3>3. Compare channel profit</h3><p>Check how buyer refunds and provider credits affect total profit.</p>'+button('Open reports','nav','Reports','link')+'</div>'+
     '<div class="line"><h3>4. Try a new price</h3><p>Edit a marketplace plan in Catalogue and inspect the simulated payload under Price sync.</p>'+button('View price sync','nav','Price sync','link')+'</div>')
   open('How Live connects',stats+
-    '<div class="line"><h3>Browser → HTTP API → Prisma</h3><p>Live reads the local island.db database. Refresh loads saved orders, catalogue prices and reports. Each write asks for confirmation.</p></div>'+
+    '<div class="line"><h3>Browser → HTTP API → Prisma</h3><p>Live reads the connected SQLite database. Refresh loads saved orders, catalogue prices and reports. Each write asks for confirmation.</p></div>'+
     '<div class="line"><h3>Order intake</h3><p>POST /orders accepts paid order details. Checkout records them locally. No automatic marketplace imports or payment collection are configured.</p></div>'+
     '<div class="line"><h3>Provider fulfilment</h3><p>GET /requests lists pending purchases. POST /provider accepts signed results. No outbound worker is connected. Simulator buttons are restricted to Demo.</p></div>'+
     '<div class="line"><h3>Prices and refunds</h3><p>Price sync records mock payloads. Refunds and provider credits are manual records. No money moves or marketplace listings change.</p></div>')
@@ -280,7 +284,7 @@ async function action(a,id){
       return refresh('demo')
     case 'wiring':return explainSource()
     case 'resetDemo':
-      if(mode!=='demo'||!confirm('Reset all demo orders, prices and carts in this tab? Demo records are shared across tabs. Live data stays unchanged.'))return
+      if(mode!=='demo'||!confirm(globalThis.roamPreview?'Reset this tab’s sample orders, prices and cart?':'Reset all demo orders, prices and carts in this tab? Demo records are shared across tabs. Live data stays unchanged.'))return
       await api('/reset',{})
       cart=[];cartChannel=undefined;external=settlement=''
       delete baskets.demo

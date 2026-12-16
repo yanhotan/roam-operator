@@ -1,3 +1,4 @@
+import {scenarios} from './web/calculations.js'
 import {PrismaClient} from '@prisma/client'
 import {resolve} from 'node:path'
 import {randomUUID} from 'node:crypto'
@@ -40,8 +41,6 @@ export async function seedDemo(tx){
     await change(tx,{channel,sku:p.sku,sen:normal(p)+50})
   }
   // Oldest first. Every example goes through the normal order and refund services.
-  const scenarios=['issued','issued','used','unused','issued','issued',
-    'failed','partial','issued','credit due','pending','mixed']
   for(const [i,scenario] of scenarios.entries()){
     const channel=channels[i%3],p=rows[20+i],q=rows[40+i]
     const items=[{sku:p.sku,quantity:scenario==='partial'?3:1}]

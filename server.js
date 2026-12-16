@@ -8,6 +8,9 @@ import {readFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {fx,markup} from './catalog.js'
 import {sandbox,seedDemo} from './demo.js'
+const origin=process.env.FRONTEND_ORIGIN?.replace(/\/$/,'')
+const hosted=process.env.HOSTED_API==='1'
+if(hosted&&!/^https:\/\/[^/]+$/.test(origin||''))throw Error('Set FRONTEND_ORIGIN to the exact Vercel HTTPS origin')
 const launcher=process.argv.includes('--demo')
 const API_TOKEN=process.env.API_TOKEN || (launcher && randomUUID())
 const PROVIDER_SECRET=process.env.PROVIDER_SECRET || (launcher && randomUUID())
@@ -18,7 +21,8 @@ for(const {id} of topics){
   assets.set('/'+name,[name,'image/svg+xml'])
 }
 if(!API_TOKEN||!PROVIDER_SECRET) throw Error('Set API_TOKEN and PROVIDER_SECRET')
-const db=new PrismaClient(process.env.TEST_DB ? {datasourceUrl:process.env.TEST_DB} : {})
+const dbUrl=process.env.TEST_DB||process.env.DATABASE_URL
+const db=new PrismaClient(dbUrl?{datasourceUrl:dbUrl}:{})
 const demoDb=sandbox(db)
 const routes=new Map([
   ['GET /delivery',(tx,_,url)=>tx.delivery.findUniqueOrThrow({
@@ -55,7 +59,22 @@ export const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   try{
     const url=new URL(req.url,'http://localhost')
-    if(req.method==='GET' && assets.has(url.pathname)){
+    if(hosted){
+      if(url.pathname==='/health' && req.method==='GET'){
+        await db.product.count()
+        return res.end('{"ok":true}')
+      }
+      if(req.headers.origin){
+        if(req.headers.origin!==origin)return res.writeHead(403).end('{}')
+        res.setHeader('Access-Control-Allow-Origin',origin)
+        res.setHeader('Vary','Origin')
+        res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS')
+        res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type')
+        if(req.method==='OPTIONS')return res.writeHead(204).end()
+      }
+      if(url.pathname.startsWith('/demo/'))return res.writeHead(404).end('{}')
+    }
+    if(!hosted && req.method==='GET' && assets.has(url.pathname)){
       const [file,mime]=assets.get(url.pathname)
       res.setHeader('Content-Type',mime+'; charset=utf-8')
       res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
@@ -87,7 +106,8 @@ export const server=http.createServer(async(req,res)=>{
   }
 })
 export const disconnect=()=>Promise.all([db.$disconnect(),demoDb.close()])
-server.listen(Number(process.env.PORT??3000),'127.0.0.1',()=>{
+server.listen(Number(process.env.PORT??3000),hosted?'0.0.0.0':'127.0.0.1',()=>{
+  if(hosted)return console.log('Live API ready on port '+server.address().port)
   const url='http://127.0.0.1:'+server.address().port
   console.log('Open '+url+' for Demo. Select Live to sign in.')
   if(launcher&&!process.env.API_TOKEN)console.log('Private Live token (valid until restart): '+API_TOKEN)

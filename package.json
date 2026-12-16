@@ -9,10 +9,18 @@
     "test": "node tests.js",
     "integration": "node integration.js",
     "demo": "node server.js --demo",
-    "e2e": "node e2e.js"
+    "e2e": "node e2e.js",
+    "build": "node build.js && node preview-test.js",
+    "build:api": "prisma generate",
+    "test:api": "node hosted-test.js",
+    "start:api": "node hosted-schema.js && node seed.js --if-empty && node server.js"
   },
   "dependencies": {
     "@prisma/client": "6.19.0",
     "prisma": "6.19.0"
-  }
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "packageManager": "npm@10.9.2"
 }

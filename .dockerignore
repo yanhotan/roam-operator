@@ -1,0 +1,10 @@
+.git
+node_modules
+.env*
+*.db*
+dist
+plan
+*.html
+*.pdf
+provider-products.*
+.vercel

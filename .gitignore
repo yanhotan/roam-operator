@@ -4,3 +4,6 @@ private/
 node_modules/
 *.db*
 provider-products.json
+dist/
+.vercel/
+*.sqlite*

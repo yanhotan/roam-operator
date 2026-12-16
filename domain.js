@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {price} from './catalog.js'
+export {summarize} from './web/calculations.js'
 
 export function check(ok,message='Invalid request'){
   if(!ok) throw Object.assign(new Error(message),{status:400})
@@ -29,19 +29,4 @@ export function outcome({code,data}){
   if(issued) check(info.qrCode?.startsWith('LPA:') && !!info.orderNo)
   return {id:info.channelOrderNo,state:issued?'ISSUED':'FAILED',
     providerRef:info.orderNo??null,lpa:issued?info.qrCode:null}
-}
-export function summarize(sale){
-  let cost=0,credit=0,refund=0,pending=0
-  for(const line of sale.lines) for(const unit of line.units){
-    if(unit.state==='ISSUED') cost+=price(line.cost,sale.fx,10000)
-    if(unit.state==='PENDING') pending++
-    if(unit.refund){
-      refund+=unit.refund.buyerSen
-      if(unit.refund.creditUsd===null) pending++
-      credit+=price(unit.refund.creditUsd??0,sale.fx,10000)
-    }
-  }
-  const {channel,external,settlement}=sale
-  return {channel,external,settlement,cost,refund,credit,provisional:pending>0,
-    profit:settlement-cost-refund+credit}
 }
