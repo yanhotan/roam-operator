@@ -4,21 +4,27 @@ const drawer=$('#drawer')
 const channels={WEB:'Website',SHOPEE:'Shopee',LAZADA:'Lazada'}
 const regions={CN:'China',TH:'Thailand',SG:'Singapore',VN:'Vietnam','HK+MO':'Hong Kong & Macau'}
 const icons={
- 'How it works':'M2 4h6q4 0 4 3v14q0-3-4-3H2z M22 4h-6q-4 0-4 3v14q0-3 4-3h6z',
  Catalogue:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  Orders:'M5 4h14v18l-4-2-3 2-3-2-4 2z M9 9h6 M9 13h6',
  Refunds:'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
  Reports:'M4 20V10 M12 20V4 M20 20V7',
- 'Price sync':'M3 11a9 9 0 0 1 15-6l3 3 M21 3v5h-5 M21 13a9 9 0 0 1-15 6l-3-3 M3 21v-5h5'
+ 'Price sync':'M3 11a9 9 0 0 1 15-6l3 3 M21 3v5h-5 M21 13a9 9 0 0 1-15 6l-3-3 M3 21v-5h5',
+ 'How it works':'M2 4h6q4 0 4 3v14q0-3-4-3H2z M22 4h-6q-4 0-4 3v14q0-3 4-3h6z'
 }
-const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
+const symbols={
+  WEB:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3C6 8 6 16 12 21 18 16 18 8 12 3Z',
+  SHOPEE:'M4 8h16l1 13H3L4 8ZM8 10V6a4 4 0 0 1 8 0v4',
+  LAZADA:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+  Cart:'M2 3h3l3 13h11l3-9H6M8 20a1 1 0 1 0 2 0 1 1 0 1 0-2 0M17 20a1 1 0 1 0 2 0 1 1 0 1 0-2 0'
+}
+const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[name]||symbols[name]}"/></svg>`
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const money=(n,c='MYR')=>new Intl.NumberFormat('en-MY',{style:'currency',currency:c}).format(n/100)
 const cents=v=>Math.round(Number(v)*100)
 const date=s=>new Date(s).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'})
 const plan=p=>p.kind==='DAILY_PACK'?'Day pass':'Data plan'
 const desc=p=>esc(regions[p.region]||p.region)+' · '+esc(p.allowance)+(p.kind==='DAILY_PACK'?'/day':'')+' · '+p.days+'d'
-const badge=c=>`<span class="badge ${c}">${c==='WEB'?'◎':channels[c][0]}</span>`
+const badge=c=>`<span class="badge ${c}">${icon(c)}</span>`
 const button=(label,action,id='',cls='')=>`<button type="button" class="${cls}" data-do="${action}" data-id="${esc(id)}">${esc(label)}</button>`
 const pill=(t,cls='')=>`<span class="pill ${cls}">${esc(t)}</span>`
 const empty=t=>`<div class="empty">${esc(t)}</div>`
@@ -119,24 +125,27 @@ async function refresh(target=mode){
   render()
 }
 function cartLabel(){
-  $('#cart').textContent='Cart · '+cart.reduce((a,p)=>a+p.quantity,0)
+  const count=cart.reduce((a,p)=>a+p.quantity,0)
+  $('#cart').innerHTML=icon('Cart')+' Cart <span>'+count+'</span>'
+  $('#cart').setAttribute?.('aria-label','Cart · '+count)
 }
 function render(){
   $('#modes').innerHTML=['demo','live'].map(m=>
     `<button data-do="mode" data-id="${m}" aria-pressed="${m===mode}">${m==='demo'?'Demo':'Live'}</button>`).join('')
   $('#source').className=mode
   $('#source').innerHTML=data.demo?
-    '<div><b>Demo sandbox</b>Sample orders · Changes stay here until reset or restart.</div><div class="row">'+button('Explore demo','wiring')+button('Reset demo','resetDemo')+'</div>':
+    '<div><b>Demo sandbox</b>Changes clear on reset or restart.</div><div class="row">'+button('Explore demo','wiring')+button('Reset demo','resetDemo')+'</div>':
     '<div><b>Live database</b>Changes are saved locally. External services are simulated.</div>'+button('How it connects','wiring')
-  $('#nav').innerHTML=Object.keys(icons).map(n=>button(n,'nav',n,page===n?'active':'').replace('>'+n,'>'+icon(n)+n)).join('')
-  $('#crumb').textContent='Operations   /   '+page
+  $('#nav').innerHTML=Object.keys(icons).map(n=>
+    `<button data-do="nav" data-id="${n}" ${page===n?'aria-current="page"':''}>${icon(n)}${n}</button>`).join('')
+  $('#crumb').innerHTML='Operations <span aria-hidden="true">/</span> <b>'+esc(page)+'</b>'
   cartLabel()
   const view=$('#view')
   if(page==='How it works'){
     renderGuide()
   } else if(page==='Catalogue'){
-    view.innerHTML=title('Plan catalogue','Browse eSIMs, adjust prices and build an order.',pill(data.products===570?'570 products':'Sample · '+data.products+' products',data.products===570?'':'warn'))+
-    '<div class="grid">'+Object.entries(channels).map(([c,name])=>`<button class="tile ${c===channel?'active':''}" data-do="channel" data-id="${c}"><span class="row">${badge(c)}${name}</span><strong>${groups[c].length} <small>listings</small></strong></button>`).join('')+
+    view.innerHTML=title('Plan catalogue','Choose a channel to review plans, set prices or start an order.',pill(data.products===570?'570 products':'Sample · '+data.products+' products',data.products===570?'':'warn'))+
+    '<div class="grid">'+Object.entries(channels).map(([c,name])=>`<button class="tile ${c===channel?'active':''}" data-do="channel" aria-pressed="${c===channel}" data-id="${c}"><span class="row">${badge(c)}${name}</span><strong>${groups[c].length} <small>listings</small></strong></button>`).join('')+
     `</div><section class="panel"><div class="tools"><input type="search" id="search" aria-label="Search plans" placeholder="Find a destination, allowance or SKU" value="${esc(query)}">
     <select id="region" aria-label="Destination">${options([['','All destinations'],...Object.entries(regions)],region)}</select>
     <select id="kind" aria-label="Plan type">${options([['','All plans'],['DAILY_PACK','Day pass'],['DATA_PACK','Data plan']],kind)}</select></div><div id="results"></div></section>
@@ -161,7 +170,7 @@ function catalogue(){
   $('#results').innerHTML=table(['Destination','Plan type','Duration','Options','Price range',''],visible.map((cells,i)=>{
     const p=cells[0],days=cells.map(p=>p.days),prices=cells.map(p=>p.sen)
     const range=(a,f=String)=>f(Math.min(...a))+(Math.max(...a)!==Math.min(...a)?' – '+f(Math.max(...a)):'')
-    return row(`<div class="row"><span class="flag ${esc(p.region)}">${esc(p.region)}</span><b>${esc(regions[p.region])}</b></div>`,plan(p),range(days)+' days',cells.length,range(prices,money),button('View →','plans',i,'link'))
+    return row(`<div class="row"><span class="flag ${esc(p.region)}">${esc(p.region)}</span><b>${esc(regions[p.region])}</b></div>`,plan(p),range(days)+(days.every(d=>d===1)?' day':' days'),cells.length,range(prices,money),button('View →','plans',i,'link'))
   }))
 }
 function orders(q){

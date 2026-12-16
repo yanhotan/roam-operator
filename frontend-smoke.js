@@ -30,6 +30,9 @@ export async function exercise(url,token){
    assert.equal(nodes['#login'].hidden,true)
  }
  assert.match(nodes['#results'].innerHTML,/China/)
+ const menu=Array.from(nodes['#nav'].innerHTML.matchAll(/data-id="([^"]+)"/g),m=>m[1])
+ assert.deepEqual(menu,['Catalogue','Orders','Refunds','Reports','Price sync','How it works'])
+ assert.match(nodes['#nav'].innerHTML,/data-id="Catalogue" aria-current="page"/)
  await exec("action('nav','How it works')")
  for(const [index,slide] of topics.entries()){
   await exec("action('slide','"+index+"')")
