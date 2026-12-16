@@ -83,7 +83,7 @@ export async function catalog(tx,channel){
   return listings(offers.map(o=>({...o.product,override:o.override})),channel)
 }
 export async function report(tx){
-  const orders=(await tx.sale.findMany({include})).map(summarize)
+  const orders=(await tx.sale.findMany({include,orderBy:[{createdAt:'asc'},{id:'asc'}]})).map(summarize)
   const byChannel=Object.fromEntries(channels.map(c=>[c,orders.filter(o=>o.channel===c).reduce((s,o)=>s+o.profit,0)]))
   return {orders,byChannel}
 }

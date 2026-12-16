@@ -12,9 +12,6 @@ const icons={
  'How it works':'M2 4h6q4 0 4 3v14q0-3-4-3H2z M22 4h-6q-4 0-4 3v14q0-3 4-3h6z'
 }
 const symbols={
-  WEB:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3C6 8 6 16 12 21 18 16 18 8 12 3Z',
-  SHOPEE:'M4 8h16l1 13H3L4 8ZM8 10V6a4 4 0 0 1 8 0v4',
-  LAZADA:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
   Cart:'M2 3h3l3 13h11l3-9H6M8 20a1 1 0 1 0 2 0 1 1 0 1 0-2 0M17 20a1 1 0 1 0 2 0 1 1 0 1 0-2 0'
 }
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[name]||symbols[name]}"/></svg>`
@@ -24,14 +21,24 @@ const cents=v=>Math.round(Number(v)*100)
 const date=s=>new Date(s).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'})
 const plan=p=>p.kind==='DAILY_PACK'?'Day pass':'Data plan'
 const desc=p=>esc(regions[p.region]||p.region)+' · '+esc(p.allowance)+(p.kind==='DAILY_PACK'?'/day':'')+' · '+p.days+'d'
-const badge=c=>`<span class="badge ${c}">${icon(c)}</span>`
 const button=(label,action,id='',cls='')=>`<button type="button" class="${cls}" data-do="${action}" data-id="${esc(id)}">${esc(label)}</button>`
 const pill=(t,cls='')=>`<span class="pill ${cls}">${esc(t)}</span>`
 const empty=t=>`<div class="empty">${esc(t)}</div>`
 const table=(heads,rows,msg='No matching records')=>rows.length?`<div class="scroller"><table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:empty(msg)
 const row=(...cells)=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>'
 const title=(name,info,extra='')=>`<div class="title"><div><h1>${esc(name)}</h1><p>${esc(info)}</p></div>${extra}</div>`
-const metric=(label,value,note)=>`<div class="tile">${label}<strong>${value}</strong><small>${note}</small></div>`
+function metric(label,values){
+  const total=values.reduce((a,b)=>a+b,0)
+  let chart=''
+  if(values.length>1){
+    const recent=values.slice(-30)
+    const low=Math.min(...recent),high=Math.max(...recent)
+    const points=recent.map((n,i)=>[2+136*i/(recent.length-1),high===low?16:29-26*(n-low)/(high-low)])
+    const description=label+' per order, '+money(recent[0])+' to '+money(recent.at(-1))+', range '+money(low)+' – '+money(high)
+    chart=`<svg class="spark" viewBox="0 0 140 32" role="img" aria-label="${description}"><title>${description}</title><polyline points="${points.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="138" cy="${points.at(-1)[1]}" r="2" fill="currentColor"/></svg>`
+  }
+  return `<div class="tile">${label}<strong>${money(total)}</strong>${chart}</div>`
+}
 const amount=(name,label,value,max,min=0)=>`<label>${label}<input type="number" name="${name}" min="${min}" max="${max}" step=".01" required value="${value}"></label>`
 const options=(list,selected)=>list.map(([v,t])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(t)}</option>`).join('')
 let mode='demo',token='',baskets={}
@@ -148,8 +155,8 @@ function render(){
   if(page==='How it works'){
     renderGuide()
   } else if(page==='Catalogue'){
-    view.innerHTML=title('Plan catalogue','Choose a channel to review plans, set prices or start an order.',pill(data.products===570?'570 products':'Sample · '+data.products+' products',data.products===570?'':'warn'))+
-    '<div class="grid">'+Object.entries(channels).map(([c,name])=>`<button class="tile ${c===channel?'active':''}" data-do="channel" aria-pressed="${c===channel}" data-id="${c}"><span class="row">${badge(c)}${name}</span><strong>${groups[c].length} <small>listings</small></strong></button>`).join('')+
+    view.innerHTML=title('Plan catalogue','Select a channel to view listings, edit prices or add plans to an order.')+
+    '<div class="grid"><div class="tile">'+(data.products===570?'Products':'Sample products')+'<strong>'+data.products+'</strong></div>'+Object.entries(channels).map(([c,name])=>`<button class="tile ${c===channel?'active':''}" data-do="channel" aria-pressed="${c===channel}" data-id="${c}"><span class="row">${name}</span><strong>${groups[c].length} <small>listings</small></strong></button>`).join('')+
     `</div><section class="panel"><div class="tools"><input type="search" id="search" aria-label="Search plans" placeholder="Find a destination, allowance or SKU" value="${esc(query)}">
     <select id="region" aria-label="Destination">${options([['','All destinations'],...Object.entries(regions)],region)}</select>
     <select id="kind" aria-label="Plan type">${options([['','All plans'],['DAILY_PACK','Day pass'],['DATA_PACK','Data plan']],kind)}</select></div><div id="results"></div></section>
@@ -185,12 +192,16 @@ function orders(q){
   }),'No orders found. Add plans from the catalogue to get started.')
 }
 function reports(){
-  const sum=k=>data.orders.reduce((a,o)=>a+o[k],0)
+  // The browser demo stores orders newest first, unlike the API report.
+  const orders=data.demo && globalThis.roamPreview ? [...data.orders].reverse() : data.orders
+  const pending=orders.filter(o=>o.provisional).length
+  const history=orders.length>1?' · Charts show amounts per order for the latest '+Math.min(30,orders.length)+', oldest first.':''
   const max=Math.max(1,...Object.values(data.byChannel).map(Math.abs))
-  $('#view').innerHTML=title('Profit report','All orders · MYR at the exchange rate captured at checkout')+
-  '<div class="grid metrics">'+metric('Settlement',money(sum('settlement')),data.orders.length+' orders')+metric('Net provider cost',money(sum('cost')-sum('credit')),'After credits')+metric('Profit',money(sum('profit')),data.orders.filter(o=>o.provisional).length+' provisional orders')+'</div>'+
-  '<section class="panel pad"><h2>Profit by channel</h2>'+Object.entries(data.byChannel).map(([c,n])=>`<div class="line"><div class="spread"><div class="row">${badge(c)}${channels[c]}</div><b>${money(n)}</b></div><div class="bar"><div class="${n<0?'loss':''}" style="width:${Math.abs(n)/max*100}%"></div></div></div>`).join('')+'</section>'+
-  '<section class="panel">'+table(['Reference','Channel','Settlement','Cost','Refund','Credit','Profit'],data.orders.map(o=>row(esc(o.external),channels[o.channel],money(o.settlement),money(o.cost),money(o.refund),money(o.credit),money(o.profit)+(o.provisional?'<small>Provisional</small>':''))),'No orders yet.')+'</section>'
+  $('#view').innerHTML=title('Profit report',orders.length+' orders · MYR at checkout rates'+(pending?' · '+pending+' provisional':'')+history)+
+  '<div class="grid metrics">'+metric('Profit',orders.map(o=>o.profit))+metric('Settlement',orders.map(o=>o.settlement))+
+  metric('Net provider cost',orders.map(o=>o.cost-o.credit))+metric('Buyer refunds',orders.map(o=>o.refund))+'</div>'+
+  '<section class="panel pad"><h2>Profit by channel</h2>'+Object.entries(data.byChannel).map(([c,n])=>`<div class="line"><div class="spread"><div class="row">${channels[c]}</div><b>${money(n)}</b></div><div class="bar"><div class="${n<0?'loss':''}" style="width:${Math.abs(n)/max*100}%"></div></div></div>`).join('')+'</section>'+
+  '<section class="panel ledger">'+table(['Reference','Channel','Settlement','Cost','Refund','Credit','Profit'],data.orders.map(o=>row(esc(o.external),channels[o.channel],money(o.settlement),money(o.cost),money(o.refund),money(o.credit),money(o.profit)+(o.provisional?'<small>Provisional</small>':''))),'No orders yet.')+'</section>'
 }
 
 function plans(i){
