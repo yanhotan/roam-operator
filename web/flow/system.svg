@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title">
+<title id="title">System architecture</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8eabc9"/></marker></defs>
+<rect width="1080" height="500" fill="#0b1628" rx="16"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="36" y="34" text-anchor="start" font-size="16" fill="#91b6e0" font-weight="700">SALES CHANNELS   /   OPERATOR ENTERS NORMALIZED ORDERS</text>
+<rect x="36" y="52" width="308" height="76" rx="12" fill="#204d82"/>
+<text x="190" y="84" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Website</text>
+<text x="190" y="109" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Checkout total</text>
+<path d="M190 128 L190 163" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="386" y="52" width="308" height="76" rx="12" fill="#913e2a"/>
+<text x="540" y="84" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Shopee MY</text>
+<text x="540" y="109" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Net payout supplied</text>
+<path d="M540 128 L540 163" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="736" y="52" width="308" height="76" rx="12" fill="#514394"/>
+<text x="890" y="84" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Lazada MY</text>
+<text x="890" y="109" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Net payout supplied</text>
+<path d="M890 128 L890 163" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="164" width="1008" height="76" rx="12" fill="#204d82"/>
+<text x="540" y="196" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Roam dashboard → Node.js HTTP API</text>
+<text x="540" y="221" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Bearer token  ·  Input checks  ·  Transactional order and refund services</text>
+<path d="M280 240 L280 275" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M800 240 L800 275" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="276" width="486" height="76" rx="12" fill="#11554f"/>
+<text x="279" y="308" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Demo database</text>
+<text x="279" y="333" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Isolated SQLite  ·  Simulated results</text>
+<rect x="558" y="276" width="486" height="76" rx="12" fill="#11554f"/>
+<text x="801" y="308" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Live database</text>
+<text x="801" y="333" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Persistent SQLite  ·  Signed callbacks</text>
+<text x="540" y="384" text-anchor="middle" font-size="18" fill="#eef5ff" font-weight="600">Both use the same Prisma schema. Each request selects one database.</text>
+<rect x="36" y="405" width="1008" height="76" rx="12" fill="#644524"/>
+<text x="540" y="437" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">External integrations are simulated</text>
+<text x="540" y="462" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">No automatic marketplace imports, provider purchases or payment transfers</text>
+</g></svg>

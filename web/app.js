@@ -1,8 +1,10 @@
+import {topics} from './guide.js'
 const $=s=>document.querySelector(s)
 const drawer=$('#drawer')
 const channels={WEB:'Website',SHOPEE:'Shopee',LAZADA:'Lazada'}
 const regions={CN:'China',TH:'Thailand',SG:'Singapore',VN:'Vietnam','HK+MO':'Hong Kong & Macau'}
 const icons={
+ 'How it works':'M2 4h6q4 0 4 3v14q0-3-4-3H2z M22 4h-6q-4 0-4 3v14q0-3 4-3h6z',
  Catalogue:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  Orders:'M5 4h14v18l-4-2-3 2-3-2-4 2z M9 9h6 M9 13h6',
  Refunds:'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
@@ -118,7 +120,9 @@ function render(){
   $('#crumb').textContent='Operations   /   '+page
   cartLabel()
   const view=$('#view')
-  if(page==='Catalogue'){
+  if(page==='How it works'){
+    renderGuide()
+  } else if(page==='Catalogue'){
     view.innerHTML=title('Plan catalogue','Browse eSIMs, adjust prices and build an order.',pill(data.products===570?'570 products':'Sample · '+data.products+' products',data.products===570?'':'warn'))+
     '<div class="grid">'+Object.entries(channels).map(([c,name])=>`<button class="tile ${c===channel?'active':''}" data-do="channel" data-id="${c}"><span class="row">${badge(c)}${name}</span><strong>${groups[c].length} <small>listings</small></strong></button>`).join('')+
     `</div><section class="panel"><div class="tools"><input type="search" id="search" aria-label="Search plans" placeholder="Find a destination, allowance or SKU" value="${esc(query)}">
@@ -240,6 +244,14 @@ async function action(a,id){
   const [i,j]=id.split(':').map(Number)
   const u=units.find(x=>x.id===id)
   switch(a){
+    case 'slide':return showTopic(Number(id))
+    case 'present':{
+      const panel=$('#guide')
+      if(document.fullscreenElement) await document.exitFullscreen()
+      else if(panel.requestFullscreen) await panel.requestFullscreen()
+      else throw Error('Full screen is unavailable in this browser.')
+      return
+    }
     case 'mode':if(id!==mode) await refresh(id);return
     case 'wiring':return explainSource()
     case 'resetDemo':
@@ -249,7 +261,9 @@ async function action(a,id){
       delete baskets.demo
       await refresh();return notify('Demo restored')
     case 'logout':return logout()
-    case 'nav':close();page=id;render();return
+    case 'nav':
+      if(document.fullscreenElement)await document.exitFullscreen()
+      close();page=id;render();return
     case 'refresh':await refresh();return notify('Workspace updated')
     case 'channel':channel=id;render();return
     case 'close':return close()
@@ -321,6 +335,7 @@ document.addEventListener('submit',e=>{
   run(()=>submit(e.target))
 })
 document.addEventListener('input',({target:t})=>{
+  if(t.id==='topic')showTopic(Number(t.value))
   if(t.id==='search'){query=t.value;catalogue()}
   if(t.id==='orderSearch')orders(t.value)
   if(t.id==='kind'||t.id==='region'){
@@ -340,4 +355,61 @@ document.addEventListener('change',({target:t})=>{
   }
 })
 drawer.addEventListener('cancel',e=>{e.preventDefault();close()})
+let topic=0
+function renderGuide(){
+  $('#view').innerHTML=title('How it works','Follow a provider SKU from import to profit, or jump to any step.')+
+    '<section class="panel" id="guide" aria-label="Architecture presentation"></section>'
+  showTopic(topic)
+}
+function showTopic(index){
+  topic=Math.max(0,Math.min(topics.length-1,index))
+  const slide=topics[topic]
+  const panel=$('#guide')
+  const active=document.activeElement
+  const focus=active?.id==='topic'?'topic':active?.dataset?.do==='slide'?
+    (Number(active.dataset.id)>Number(active.dataset.from)?'Next':'Previous'):null
+  const counts=Object.keys(channels).map(c=>channels[c]+' '+groups[c].length).join(' · ')
+  const current={
+    system:data.demo?'Isolated demo database':'Persistent Live database',
+    coverage:data.products+' products → '+counts,
+    grouping:'Current listings · '+counts,
+    sequence:units.filter(u=>u.state==='PENDING').length+' pending eSIMs',
+    journey:data.sales.length+' orders · '+units.length+' eSIMs',
+    refund:units.filter(u=>u.refund).length+' refunded eSIMs',
+    profit:'Current profit '+money(data.orders.reduce((sum,o)=>sum+o.profit,0))+' · '+data.orders.filter(o=>o.provisional).length+' provisional orders'
+  }
+  panel.innerHTML=`<div class="spread guidebar">
+    <select id="topic" aria-label="Choose a diagram">${options(topics.map((s,i)=>[i,(i+1)+'. '+s.title]),topic)}</select>
+    <div class="row">
+    <button data-do="slide" data-from="${topic}" data-id="${topic-1}" aria-label="Previous diagram" ${topic===0?'disabled':''}>←</button>
+    <span>${topic+1} / ${topics.length}</span>
+    <button data-do="slide" data-from="${topic}" data-id="${topic+1}" aria-label="Next diagram" ${topic===topics.length-1?'disabled':''}>→</button>
+    <button id="present" data-do="present">${document.fullscreenElement?'Exit presentation':'Present'}</button>
+    </div></div>
+    <div class="guidecopy" aria-live="polite">
+      <div class="spread"><h2>${slide.title}</h2>${pill(slide.id==='roadmap'?'Proposed design':slide.id==='profit'?'Illustrative example':data.demo?'Demo':'Live',slide.id==='roadmap'?'warn':'')}</div>
+      <div class="diagram" tabindex="0" role="region" aria-label="Scrollable diagram"><img src="/flow/${slide.id}.svg" alt="${slide.title}" width="1080" height="500"></div>
+      <p>${slide.note}</p>
+      <div class="spread guidefoot"><strong>${current[slide.id]? (data.demo?'Demo':'Live')+' · '+current[slide.id]:'Use ← and → to navigate'}</strong>
+      ${button('Open '+slide.target+' →','nav',slide.target,'link')}</div>
+    </div>`
+  if(focus==='topic')$('#topic').focus()
+  else if(focus){
+    const control=panel.querySelector('[aria-label="'+focus+' diagram"]:not(:disabled)')||
+      panel.querySelector('[data-do="slide"]:not(:disabled)')
+    control?.focus({preventScroll:true})
+  }
+}
+document.addEventListener('fullscreenchange',()=>{
+  const button=$('#present')
+  if(button)button.textContent=document.fullscreenElement?'Exit presentation':'Present'
+})
+document.addEventListener('keydown',event=>{
+  if(page!=='How it works'||drawer.open||busy||event.altKey||event.ctrlKey||event.metaKey)return
+  if(event.target.closest('select,input,textarea,.diagram'))return
+  if(['ArrowLeft','ArrowRight'].includes(event.key)){
+    event.preventDefault()
+    showTopic(topic+(event.key==='ArrowLeft'?-1:1))
+  }
+})
 if(token)run(refresh)

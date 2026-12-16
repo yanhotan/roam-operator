@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title">
+<title id="title">Issuance and refunds</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8eabc9"/></marker></defs>
+<rect width="1080" height="500" fill="#0b1628" rx="16"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="36" y="35" text-anchor="start" font-size="16" fill="#91b6e0" font-weight="700">ISSUANCE   /   ONE FINAL RESULT PER UNIT</text>
+<rect x="36" y="60" width="308" height="76" rx="12" fill="#204d82"/>
+<text x="190" y="92" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Pending</text>
+<text x="190" y="117" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Waiting for provider result</text>
+<rect x="548" y="36" width="496" height="76" rx="12" fill="#11554f"/>
+<text x="796" y="68" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Issued</text>
+<text x="796" y="93" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Show LPA only when no refund exists</text>
+<rect x="548" y="133" width="496" height="76" rx="12" fill="#763845"/>
+<text x="796" y="165" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Failed</text>
+<text x="796" y="190" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">No delivery or provider cost</text>
+<path d="M344 98 L546 74" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M344 98 L546 171" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="435" y="68" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Success</text>
+<text x="434" y="163" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Failure</text>
+<text x="36" y="258" text-anchor="start" font-size="16" fill="#91b6e0" font-weight="700">REFUND   /   CAN START BEFORE THE CALLBACK</text>
+<rect x="36" y="279" width="308" height="76" rx="12" fill="#203654"/>
+<text x="190" y="311" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Record buyer refund</text>
+<text x="190" y="336" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Used or unused · MYR</text>
+<path d="M345 317 L382 317" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="386" y="279" width="308" height="76" rx="12" fill="#763845"/>
+<text x="540" y="311" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Remove access</text>
+<text x="540" y="336" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Clear LPA and inbox entry</text>
+<path d="M695 317 L732 317" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="736" y="279" width="308" height="76" rx="12" fill="#11554f"/>
+<text x="890" y="311" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Record manual credit</text>
+<text x="890" y="336" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">USD · zero is valid</text>
+<rect x="36" y="400" width="1008" height="76" rx="12" fill="#644524"/>
+<text x="540" y="432" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Late success after refund</text>
+<text x="540" y="457" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Keep the incurred cost. Suppress delivery. Leave other units on the order unchanged.</text>
+</g></svg>

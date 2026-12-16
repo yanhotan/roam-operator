@@ -2,6 +2,94 @@
 
 A responsive internal dashboard for Website, Shopee and Lazada. The browser uses the same authenticated HTTP API and Prisma database as the order service. Static HTML, CSS and browser JavaScript ship with the server. No frontend build step is required.
 
+[Run the dashboard](#open-the-dashboard) · [Grouping algorithm](#listing-design) · [API walkthrough](#api-walkthrough) · [Test coverage](#end-to-end-checks)
+
+## How it works
+
+One paid order can contain multiple eSIMs. Each unit has its own purchase key, delivery and refund history. This lets an operator refund one eSIM while the others stay available.
+
+![System architecture](web/flow/system.svg)
+
+The operator selects a channel and submits a paid order. Demo and Live share service code. Each request uses one database. Live saves local records and accepts signed provider callbacks.
+
+<details>
+<summary>2. From catalogue to contribution</summary>
+
+![From catalogue to contribution](web/flow/journey.svg)
+
+The checkout snapshot protects past orders from later price edits. Each item can contain several units. A failure or refund affects only the selected eSIM.
+
+</details>
+
+<details>
+<summary>3. How listings are grouped</summary>
+
+![How listings are grouped](web/flow/grouping.svg)
+
+The complete-grid solver minimizes listing count among contiguous cuts, then favors balanced listings. The sparse path avoids offering combinations that do not exist. Tests check coverage, uniqueness and price limits.
+
+</details>
+
+<details>
+<summary>4. Before and after grouping</summary>
+
+![Before and after grouping](web/flow/coverage.svg)
+
+The supplied sample has 160 products. The assignment specifies 570. Run `npm run listings` on the complete file to measure that catalogue.
+
+</details>
+
+<details>
+<summary>5. Prisma data model</summary>
+
+![Prisma data model](web/flow/schema.svg)
+
+An offer maps one SKU to one channel. A sale has many lines and a line has one unit per quantity. Refund and delivery each use the unit ID as their primary key. Refunding a unit removes its delivery.
+
+</details>
+
+<details>
+<summary>6. Asynchronous fulfilment</summary>
+
+![Asynchronous fulfilment](web/flow/sequence.svg)
+
+The channel and external reference identify an order replay. Each pending request reuses the unit UUID. Only a pending unit may change state, so repeating a callback cannot create a second delivery. The simulator supplies results directly in Demo.
+
+</details>
+
+<details>
+<summary>7. Issuance and refunds</summary>
+
+![Issuance and refunds](web/flow/refund.svg)
+
+The buyer refund and provider credit are separate amounts. A missing credit keeps profit provisional. A confirmed zero closes the review. Removing a code from the inbox cannot revoke an installed eSIM.
+
+</details>
+
+<details>
+<summary>8. Order profitability in MYR</summary>
+
+![Order profitability in MYR](web/flow/profit.svg)
+
+Subtract fees once. Start with the net payout before refunds, then deduct issued costs and buyer refunds and add provider credits. Both USD amounts use the exchange rate saved at checkout. This example is illustrative.
+
+</details>
+
+<details>
+<summary>9. Proposed production architecture</summary>
+
+![Proposed production architecture](web/flow/roadmap.svg)
+
+This proposed design preserves the service boundaries of the local app. The current demo has no background purchase worker, marketplace credentials, automated payouts or production delivery service.
+
+</details>
+
+### Present the flow
+
+Start the server below, open **How it works** in the sidebar and select **Present**. Use the left and right arrow keys or the topic menu. Press **Esc** to exit full screen. Each diagram links to the relevant dashboard page. The sample diagram stays fixed for comparison while the figures below it update with the selected data source.
+
+Try **Demo → Orders → DEMO-1028** to review a partial refund. Then open **Reports** to see how the credit changes contribution. Use **Live** to inspect the saved records without resetting the demo.
+
 ## Open the dashboard
 
 Use Node 22.15+ in the 22.x series. On a clean checkout, run these commands from the project root. If Prisma is installed and the database is already seeded, start at the third command.

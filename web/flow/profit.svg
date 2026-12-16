@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title">
+<title id="title">Order profitability in MYR</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8eabc9"/></marker></defs>
+<rect width="1080" height="500" fill="#0b1628" rx="16"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="36" y="36" text-anchor="start" font-size="16" fill="#91b6e0" font-weight="700">WORKED EXAMPLE   /   NET SETTLEMENT ALREADY EXCLUDES CHANNEL FEES</text>
+<text x="45" y="371" text-anchor="middle" font-size="15" fill="#afc7e3" font-weight="600">0</text>
+<path d="M70 366 L1040 366" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<text x="45" y="284" text-anchor="middle" font-size="15" fill="#afc7e3" font-weight="600">60</text>
+<path d="M70 279 L1040 279" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<text x="45" y="197" text-anchor="middle" font-size="15" fill="#afc7e3" font-weight="600">120</text>
+<path d="M70 192 L1040 192" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<text x="45" y="110" text-anchor="middle" font-size="15" fill="#afc7e3" font-weight="600">180</text>
+<path d="M70 105 L1040 105" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="87" y="105" width="108" height="261" rx="3" fill="#29b997"/>
+<text x="141" y="93" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">+180</text>
+<text x="141" y="423" text-anchor="middle" font-size="17" fill="#eef5ff" font-weight="600">Sales</text>
+<path d="M195 105 L251 105" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="251" y="105" width="108" height="21.75" rx="3" fill="#e66c75"/>
+<text x="305" y="93" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">−15</text>
+<text x="305" y="423" text-anchor="middle" font-size="17" fill="#eef5ff" font-weight="600">Fees</text>
+<path d="M359 126.75 L415 126.75" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="415" y="126.75" width="108" height="174" rx="3" fill="#e66c75"/>
+<text x="469" y="114.75" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">−120</text>
+<text x="469" y="423" text-anchor="middle" font-size="17" fill="#eef5ff" font-weight="600">Provider cost</text>
+<path d="M523 300.75 L579 300.75" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="579" y="300.75" width="108" height="87" rx="3" fill="#e66c75"/>
+<text x="633" y="288.75" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">−60</text>
+<text x="633" y="423" text-anchor="middle" font-size="17" fill="#eef5ff" font-weight="600">Buyer refund</text>
+<path d="M687 387.75 L743 387.75" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="743" y="373.25" width="108" height="14.5" rx="3" fill="#29b997"/>
+<text x="797" y="361.25" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">+10</text>
+<text x="797" y="423" text-anchor="middle" font-size="17" fill="#eef5ff" font-weight="600">Credit</text>
+<rect x="907" y="366" width="108" height="7.25" rx="3" fill="#e66c75"/>
+<text x="961" y="354" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">−5</text>
+<text x="961" y="423" text-anchor="middle" font-size="17" fill="#eef5ff" font-weight="600">Profit</text>
+<text x="540" y="473" text-anchor="middle" font-size="19" fill="#eef5ff" font-weight="600">Net settlement 165 − issued cost 120 − buyer refund 60 + provider credit 10 = −5</text>
+</g></svg>

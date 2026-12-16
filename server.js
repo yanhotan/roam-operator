@@ -1,3 +1,4 @@
+import {topics} from './web/guide.js'
 import http from 'node:http'
 import {PrismaClient} from '@prisma/client'
 import {signature,check} from './domain.js'
@@ -12,6 +13,11 @@ const API_TOKEN=launcher ? randomUUID() : process.env.API_TOKEN
 export const localToken=API_TOKEN
 const PROVIDER_SECRET=process.env.PROVIDER_SECRET || (launcher && randomUUID())
 const assets=new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]])
+assets.set('/guide.js',['guide.js','text/javascript'])
+for(const {id} of topics){
+  const name='flow/'+id+'.svg'
+  assets.set('/'+name,[name,'image/svg+xml'])
+}
 if(!API_TOKEN||!PROVIDER_SECRET) throw Error('Set API_TOKEN and PROVIDER_SECRET')
 const db=new PrismaClient(process.env.TEST_DB ? {datasourceUrl:process.env.TEST_DB} : {})
 const demoDb=sandbox(db)

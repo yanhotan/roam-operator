@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title">
+<title id="title">From catalogue to contribution</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8eabc9"/></marker></defs>
+<rect width="1080" height="500" fill="#0b1628" rx="16"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="36" y="14" width="476" height="76" rx="12" fill="#203654"/>
+<text x="274" y="46" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">1. Import catalogue</text>
+<text x="274" y="71" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Product code, USD cost, days</text>
+<path d="M512 52 L565 52" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="568" y="14" width="476" height="76" rx="12" fill="#203654"/>
+<text x="806" y="46" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">2. Normalize</text>
+<text x="806" y="71" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Destination and plan type</text>
+<path d="M806 90 L806 111" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="568" y="113" width="476" height="76" rx="12" fill="#203654"/>
+<text x="806" y="145" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">3. Calculate selling price</text>
+<text x="806" y="170" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">FX, markup, channel override</text>
+<path d="M568 151 L515 151" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="113" width="476" height="76" rx="12" fill="#204d82"/>
+<text x="274" y="145" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">4. Build listings</text>
+<text x="274" y="170" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Apply channel limits</text>
+<path d="M274 189 L274 210" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="212" width="476" height="76" rx="12" fill="#203654"/>
+<text x="274" y="244" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">5. Accept paid order</text>
+<text x="274" y="269" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Freeze price, cost and FX</text>
+<path d="M512 250 L565 250" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="568" y="212" width="476" height="76" rx="12" fill="#203654"/>
+<text x="806" y="244" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">6. Create one unit per eSIM</text>
+<text x="806" y="269" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Stable purchase key per unit</text>
+<path d="M806 288 L806 309" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="568" y="311" width="476" height="76" rx="12" fill="#204d82"/>
+<text x="806" y="343" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">7. Process result</text>
+<text x="806" y="368" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Issued or failed</text>
+<path d="M568 349 L515 349" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="311" width="476" height="76" rx="12" fill="#203654"/>
+<text x="274" y="343" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">8. Deliver or refund</text>
+<text x="274" y="368" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Control access per unit</text>
+<path d="M274 387 L274 408" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="410" width="476" height="76" rx="12" fill="#11554f"/>
+<text x="274" y="442" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">9. Report contribution</text>
+<text x="274" y="467" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Settlement less adjusted cost</text>
+<path d="M512 448 L565 448" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="568" y="410" width="476" height="76" rx="12" fill="#11554f"/>
+<text x="806" y="442" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">10. Compare channels</text>
+<text x="806" y="467" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Flag provisional totals</text>
+</g></svg>

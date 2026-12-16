@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title">
+<title id="title">Proposed production architecture</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8eabc9"/></marker></defs>
+<rect width="1080" height="500" fill="#0b1628" rx="16"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="36" y="36" text-anchor="start" font-size="16" fill="#91b6e0" font-weight="700">PROPOSAL   /   FUTURE COMPONENTS</text>
+<rect x="36" y="59" width="308" height="76" rx="12" fill="#203654"/>
+<text x="190" y="91" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Authenticated adapters</text>
+<text x="190" y="116" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Channel-specific verification</text>
+<path d="M345 97 L382 97" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="386" y="59" width="308" height="76" rx="12" fill="#204d82"/>
+<text x="540" y="91" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Fastify API</text>
+<text x="540" y="116" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Validate normalized events</text>
+<path d="M695 97 L732 97" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="736" y="59" width="308" height="76" rx="12" fill="#11554f"/>
+<text x="890" y="91" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">PostgreSQL + Prisma</text>
+<text x="890" y="116" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Persist jobs with orders</text>
+<path d="M890 135 L890 170" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="171" width="1008" height="76" rx="12" fill="#204d82"/>
+<text x="540" y="203" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Background workers</text>
+<text x="540" y="228" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Lease jobs, use stable keys and reconcile uncertain provider responses before retrying.</text>
+<path d="M190 247 L190 282" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M540 247 L540 282" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M890 247 L890 282" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="283" width="308" height="76" rx="12" fill="#11554f"/>
+<text x="190" y="315" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Marketplaces</text>
+<text x="190" y="340" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Publish and reconcile prices</text>
+<rect x="386" y="283" width="308" height="76" rx="12" fill="#11554f"/>
+<text x="540" y="315" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Provider API</text>
+<text x="540" y="340" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Buy units and verify callbacks</text>
+<rect x="736" y="283" width="308" height="76" rx="12" fill="#11554f"/>
+<text x="890" y="315" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Delivery service</text>
+<text x="890" y="340" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Buyer access and revocation</text>
+<rect x="36" y="398" width="1008" height="76" rx="12" fill="#644524"/>
+<text x="540" y="430" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Before connecting real accounts</text>
+<text x="540" y="455" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Separate operator roles, encrypt LPAs, rotate secrets and test concurrent replays.</text>
+</g></svg>

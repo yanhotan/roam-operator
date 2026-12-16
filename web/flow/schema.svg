@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title">
+<title id="title">Prisma data model</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8eabc9"/></marker></defs>
+<rect width="1080" height="500" fill="#0b1628" rx="16"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="36" y="33" text-anchor="start" font-size="16" fill="#91b6e0" font-weight="700">CATALOGUE   /   LISTINGS ARE CALCULATED FROM OFFERS</text>
+<rect x="36" y="54" width="308" height="76" rx="12" fill="#204d82"/>
+<text x="190" y="86" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Product</text>
+<text x="190" y="111" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Provider SKU · cost in USD</text>
+<rect x="386" y="54" width="308" height="76" rx="12" fill="#204d82"/>
+<text x="540" y="86" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Offer</text>
+<text x="540" y="111" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Channel + SKU · override</text>
+<rect x="736" y="54" width="308" height="76" rx="12" fill="#204d82"/>
+<text x="890" y="86" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">PricePush</text>
+<text x="890" y="111" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Mock marketplace payload</text>
+<rect x="36" y="231" width="308" height="76" rx="12" fill="#203654"/>
+<text x="190" y="263" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Sale</text>
+<text x="190" y="288" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Channel + order reference</text>
+<rect x="386" y="231" width="308" height="76" rx="12" fill="#203654"/>
+<text x="540" y="263" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Line</text>
+<text x="540" y="288" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Quantity · price · cost</text>
+<rect x="736" y="231" width="308" height="76" rx="12" fill="#203654"/>
+<text x="890" y="263" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Unit</text>
+<text x="890" y="288" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">UUID · state · private LPA</text>
+<path d="M344 92 L384 92" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="365" y="79" text-anchor="middle" font-size="14" fill="#eef5ff" font-weight="600">1:N</text>
+<path d="M694 92 L734 92" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="715" y="79" text-anchor="middle" font-size="14" fill="#eef5ff" font-weight="600">1:N</text>
+<path d="M344 269 L384 269" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="365" y="256" text-anchor="middle" font-size="14" fill="#eef5ff" font-weight="600">1:N</text>
+<path d="M694 269 L734 269" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="715" y="256" text-anchor="middle" font-size="14" fill="#eef5ff" font-weight="600">1:N</text>
+<path d="M540 130 L540 229" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="565" y="185" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">1:N</text>
+<rect x="36" y="398" width="462" height="76" rx="12" fill="#11554f"/>
+<text x="267" y="430" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Refund</text>
+<text x="267" y="455" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Buyer sen · provider credit in USD cents</text>
+<rect x="582" y="398" width="462" height="76" rx="12" fill="#11554f"/>
+<text x="813" y="430" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Delivery</text>
+<text x="813" y="455" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Private inbox entry for one issued unit</text>
+<path d="M815 307 L360 396" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M890 307 L890 396" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="590" y="331" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">0 or 1</text>
+<text x="925" y="362" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">0 or 1</text>
+</g></svg>

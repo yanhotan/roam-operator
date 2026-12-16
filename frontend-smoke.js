@@ -1,3 +1,4 @@
+import {topics} from './web/guide.js'
 import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -13,10 +14,23 @@ export async function exercise(url,token){
  setTimeout(){},clearTimeout(){},FormData:class{constructor(f){return Object.entries(f.values)}},
  fetch:(path,options)=>fetch(url+path,options)})
  const exec=code=>vm.runInContext(code,context)
- exec(readFileSync('web/app.js','utf8'))
+ context.topics=topics
+ exec(readFileSync('web/app.js','utf8').replace("import {topics} from './guide.js'",""))
  context.testToken=token
  await exec('token=testToken;refresh()')
  assert.match(nodes['#results'].innerHTML,/China/)
+ await exec("action('nav','How it works')")
+ for(const [index,slide] of topics.entries()){
+  await exec("action('slide','"+index+"')")
+  assert.ok(nodes['#guide'].innerHTML.includes('/flow/'+slide.id+'.svg'))
+  assert.ok(nodes['#guide'].innerHTML.includes(slide.title))
+ }
+ await exec("action('slide','3')")
+ assert.match(nodes['#guide'].innerHTML,/Demo · .* products/)
+ await exec("action('mode','live')")
+ assert.match(nodes['#guide'].innerHTML,/Live · .* products/)
+ await exec("action('mode','demo')")
+ console.log('Guide navigation and mode switching passed')
  for(const c of ['WEB','SHOPEE','LAZADA']){
   await exec("action('nav','Catalogue')")
   await exec("action('channel','"+c+"')")

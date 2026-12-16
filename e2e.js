@@ -1,3 +1,5 @@
+import {topics} from './web/guide.js'
+import {readFileSync} from 'node:fs'
 // Run after setup. Copy only the schema to an isolated SQLite file.
 import {DatabaseSync} from 'node:sqlite'
 import {randomUUID} from 'node:crypto'
@@ -32,11 +34,22 @@ try {
     assert.equal(response.status,status,path+' '+response.status+' '+(json.error||''))
     return json
   }
-  for(const path of ['/','/app.js','/style.css']){
+  for(const path of ['/','/app.js','/style.css','/guide.js']){
     const r=await fetch(url+path)
     assert.equal(r.status,200)
     assert.ok((await r.text()).length>500)
   }
+  const readme=readFileSync('README.md','utf8')
+  for(const {id} of topics){
+    const path='/flow/'+id+'.svg'
+    assert.ok(readme.includes('](web'+path+')'))
+    const response=await fetch(url+path)
+    assert.equal(response.status,200)
+    assert.match(response.headers.get('Content-Type'),/^image\/svg\+xml/)
+    assert.match(await response.text(),/^<svg /)
+  }
+  assert.equal((await fetch(url+'/flow/unknown.svg')).status,404)
+  console.log(topics.length,'README diagrams and dashboard assets verified')
   await api('/dashboard',null,401,'wrong')
   await api('/provider',{sign:'invalid'},403)
   await api('/reset',{},404)

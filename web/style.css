@@ -104,3 +104,25 @@ dialog .line+.line{padding-top:20px}
 #source .row{flex-wrap:nowrap}
 @media(max-width:1050px){#crumb{display:none}header{justify-content:space-between}}
 @media(max-width:760px){#source{align-items:start;flex-direction:column;gap:7px}#modes button{min-width:0;padding:7px 12px}header button{padding:8px;margin-left:4px}header{gap:4px}}
+
+.guidebar{padding:14px 20px;background:#f6faf9;border-bottom:1px solid var(--line)}
+.guidebar .row{gap:8px}
+.guidebar select{font-weight:600;flex:1;min-width:min(260px,100%)}
+.guidebar button{padding:8px 13px}
+.guidecopy{padding:22px}
+.guidecopy p{color:#435659;line-height:1.65;font-size:15px}
+.guidefoot{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;color:#22534d}
+.diagram{overflow-x:auto;border-radius:13px;margin:16px 0;background:#0b1628}
+.diagram img{display:block;width:100%;height:auto;min-width:750px;object-fit:contain}
+#guide:fullscreen{overflow:auto;background:#0b1628;color:#edf6ff;border:none;border-radius:0}
+#guide:fullscreen .guidebar{background:#12243c;border-color:#294362}
+#guide:fullscreen button,#guide:fullscreen select{color:#152c40}
+#guide:fullscreen .link{color:#a5e4c6}
+#guide:fullscreen .diagram img{max-height:60vh}
+#guide:fullscreen .guidecopy{max-width:1450px;margin:auto;padding:2vh 4vw}
+#guide:fullscreen p,#guide:fullscreen .guidefoot{color:#ccdbee}
+#guide:fullscreen .guidefoot{border-color:#294362}
+@media(max-width:760px){.guidecopy,.guidebar{padding:14px}.guidebar button{padding:7px 11px}.diagram img{max-height:none}.guidecopy .diagram:after{content:'Scroll horizontally to explore →';display:block;color:#b9cee7;padding:8px 12px;font-size:12px}}
+
+@media(max-width:760px){#guide:fullscreen .diagram img{max-height:none}}
+@media print{#guide .guidebar,.guidefoot button{display:none}.diagram img{min-width:0}}

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title">
+<title id="title">Asynchronous fulfilment</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8eabc9"/></marker></defs>
+<rect width="1080" height="500" fill="#0b1628" rx="16"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="22" y="15" width="236" height="76" rx="12" fill="#11554f"/>
+<text x="140" y="60" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Operator</text>
+<path d="M140 91 L140 480" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="287" y="15" width="236" height="76" rx="12" fill="#204d82"/>
+<text x="405" y="60" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Node API</text>
+<path d="M405 91 L405 480" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="557" y="15" width="236" height="76" rx="12" fill="#11554f"/>
+<text x="675" y="60" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Prisma / SQLite</text>
+<path d="M675 91 L675 480" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="822" y="15" width="236" height="76" rx="12" fill="#11554f"/>
+<text x="940" y="60" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Provider</text>
+<path d="M940 91 L940 480" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M140 132 L405 132" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="272.5" y="124" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Paid order</text>
+<path d="M405 174 L675 174" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="540" y="166" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Save sale, lines and units</text>
+<path d="M675 216 L405 216" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="540" y="208" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Commit</text>
+<path d="M405 258 L140 258" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="272.5" y="250" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Return order ID</text>
+<text x="540" y="291" text-anchor="middle" font-size="17" fill="#ffd297" font-weight="600">Pending request • outbound worker still required</text>
+<path d="M120 300 L960 300" stroke="#8eabc9" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M940 342 L405 342" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="672.5" y="334" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Signed issuance result</text>
+<path d="M405 384 L675 384" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="540" y="376" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Update pending unit</text>
+<path d="M405 426 L940 426" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="672.5" y="418" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Acknowledge after commit</text>
+<path d="M140 468 L405 468" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="272.5" y="460" text-anchor="middle" font-size="16" fill="#eef5ff" font-weight="600">Request private LPA</text>
+</g></svg>

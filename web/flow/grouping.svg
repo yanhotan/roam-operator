@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title">
+<title id="title">How listings are grouped</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8eabc9"/></marker></defs>
+<rect width="1080" height="500" fill="#0b1628" rx="16"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="36" y="23" width="1008" height="76" rx="12" fill="#204d82"/>
+<text x="540" y="55" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Partition by destination and plan type</text>
+<text x="540" y="80" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Calculate MYR prices before checking the highest-to-lowest ratio.</text>
+<path d="M279 99 L279 134" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="135" width="486" height="76" rx="12" fill="#203654"/>
+<text x="279" y="167" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Complete grid</text>
+<text x="279" y="192" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">All data × duration pairs exist</text>
+<path d="M279 211 L279 246" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="247" width="486" height="76" rx="12" fill="#11554f"/>
+<text x="279" y="279" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Two independent selectors</text>
+<text x="279" y="304" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Try contiguous cuts and cache subproblems</text>
+<path d="M279 323 L279 358" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M801 99 L801 134" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="558" y="135" width="486" height="76" rx="12" fill="#203654"/>
+<text x="801" y="167" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Sparse grid</text>
+<text x="801" y="192" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Some data and duration pairs are missing</text>
+<path d="M801 211 L801 246" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="558" y="247" width="486" height="76" rx="12" fill="#11554f"/>
+<text x="801" y="279" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">One combined selector</text>
+<text x="801" y="304" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Sort by price, then take the longest valid prefix</text>
+<path d="M801 323 L801 358" stroke="#8eabc9" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="36" y="359" width="1008" height="76" rx="12" fill="#204d82"/>
+<text x="540" y="391" text-anchor="middle" font-size="20" fill="#eef5ff" font-weight="600">Check each channel</text>
+<text x="540" y="416" text-anchor="middle" font-size="16" fill="#d3e2f5" font-weight="400">Website unlimited   ·   Shopee ≤ 50 SKUs and ≤ 7× price   ·   Lazada ≤ 60 SKUs</text>
+</g></svg>
