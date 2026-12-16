@@ -1,4 +1,6 @@
 *.pdf
 private/
-.env
-.env.*
+.env*
+node_modules/
+*.db*
+provider-products.json

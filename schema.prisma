@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url = "file:./island.db"
+}
+
+model Product {
+  sku String @id
+  region String
+  kind String
+  allowance String
+  days Int
+  usd Int
+  offers Offer[]
+  @@unique([region,kind,allowance,days])
+}
+
+model Offer {
+  id Int @id @default(autoincrement())
+  channel String
+  sku String
+  product Product @relation(fields:[sku],references:[sku])
+  override Int?
+  lines Line[]
+  pushes PricePush[]
+  @@unique([channel,sku])
+}
+
+model PricePush {
+  id Int @id @default(autoincrement())
+  offerId Int
+  offer Offer @relation(fields:[offerId],references:[id])
+  sen Int
+  payload String
+  createdAt DateTime @default(now())
+}
+
+model Sale {
+  id Int @id @default(autoincrement())
+  channel String
+  external String
+  fingerprint String
+  fx Int
+  settlement Int
+  createdAt DateTime @default(now())
+  lines Line[]
+  @@unique([channel,external])
+}
+
+model Line {
+  id Int @id @default(autoincrement())
+  saleId Int
+  sale Sale @relation(fields:[saleId],references:[id])
+  offerId Int
+  offer Offer @relation(fields:[offerId],references:[id])
+  quantity Int
+  price Int
+  cost Int
+  units Unit[]
+  @@index([saleId])
+}
+
+model Unit {
+  id String @id @default(uuid())
+  lineId Int
+  line Line @relation(fields:[lineId],references:[id])
+  position Int
+  state String @default("PENDING")
+  providerRef String? @unique
+  lpa String?
+  delivery Delivery?
+  refund Refund?
+  @@unique([lineId,position])
+  @@index([state])
+}
+
+model Delivery {
+  unitId String @id
+  unit Unit @relation(fields:[unitId],references:[id])
+  createdAt DateTime @default(now())
+}
+
+model Refund {
+  unitId String @id
+  unit Unit @relation(fields:[unitId],references:[id])
+  buyerSen Int
+  creditUsd Int?
+  reason String
+  createdAt DateTime @default(now())
+}

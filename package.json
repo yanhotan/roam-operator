@@ -1,0 +1,16 @@
+{
+  "name": "island-esim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "prisma db push && node seed.js",
+    "start": "node server.js",
+    "listings": "node listings.js",
+    "test": "node tests.js",
+    "integration": "node integration.js"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.0",
+    "prisma": "6.19.0"
+  }
+}
