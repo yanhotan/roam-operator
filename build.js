@@ -20,7 +20,8 @@ await mkdir('dist/flow',{recursive:true})
 for(const file of ['app.js','style.css','guide.js','preview.js','calculations.js',...topics.map(s=>'flow/'+s.id+'.svg')])
   await copyFile('web/'+file,'dist/'+file)
 const html=await readFile('web/index.html','utf8')
-await writeFile('dist/index.html',html.replace('src="/app.js"','src="/entry.js"'))
+await copyFile('web/landing.html','dist/index.html')
+await writeFile('dist/workspace.html',html.replace('src="/app.js"','src="/entry.js"'))
 await writeFile('dist/entry.js',`import {createPreview} from './preview.js'
 globalThis.roamPreview=createPreview(${JSON.stringify(rows)})
 globalThis.roamOrigin=${JSON.stringify(origin)}

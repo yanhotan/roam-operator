@@ -14,7 +14,7 @@ if(hosted&&!/^https:\/\/[^/]+$/.test(origin||''))throw Error('Set FRONTEND_ORIGI
 const launcher=process.argv.includes('--demo')
 const API_TOKEN=process.env.API_TOKEN || (launcher && randomUUID())
 const PROVIDER_SECRET=process.env.PROVIDER_SECRET || (launcher && randomUUID())
-const assets=new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]])
+const assets=new Map([['/',['landing.html','text/html']],['/workspace.html',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]])
 assets.set('/guide.js',['guide.js','text/javascript'])
 for(const {id} of topics){
   const name='flow/'+id+'.svg'

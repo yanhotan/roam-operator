@@ -6,10 +6,12 @@ import {topics} from './dist/guide.js'
 
 const files=readdirSync('dist',{recursive:true})
 assert.deepEqual(files.map(p=>p.replaceAll('\\','/')).sort(),[
-  'index.html','entry.js','guide.js','app.js','calculations.js','preview.js','style.css',
+  'index.html','workspace.html','entry.js','guide.js','app.js','calculations.js','preview.js','style.css',
   'flow',...topics.map(t=>'flow/'+t.id+'.svg')
 ].sort())
-const html=readFileSync('dist/index.html','utf8')
+assert.match(readFileSync('dist/index.html','utf8'),/href="\/workspace\.html"/)
+const html=readFileSync('dist/workspace.html','utf8')
+assert.match(html,/href="\/"/)
 assert.ok(html.includes('src="/entry.js"'))
 const nodes={}
 const context=vm.createContext({

@@ -14,6 +14,7 @@ export async function browserSmoke(url,token){
     }
     const heading=async name=>page.getByRole('heading',{name}).first().waitFor()
     await page.goto(url)
+    await page.getByRole('link',{name:'Open dashboard'}).click()
     await heading('Plan catalogue')
     const menu=page.locator('#nav button')
     assert.equal(await menu.last().innerText(),'How it works')

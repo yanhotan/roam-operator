@@ -18,7 +18,7 @@ button.link{background:none;border:none;color:var(--accent);padding:6px}
 :focus-visible{outline:3px solid #7196ff;outline-offset:2px}
 aside{position:fixed;inset:0 auto 0 0;width:232px;display:flex;flex-direction:column;overflow:auto;background:var(--nav);color:#c2cfe5;padding:28px 16px 18px}
 .brand{display:flex;align-items:center;gap:12px;letter-spacing:-1px;font:700 28px/1 var(--display);margin:0 12px 46px}
-aside .brand{color:white}
+aside .brand{color:white;text-decoration:none;width:fit-content}
 .brand .mark{width:40px;height:40px}
 aside small{padding:8px 14px 13px;color:#a5b6d3;font-size:11px;letter-spacing:1.65px;font-weight:650}
 nav{flex:1;display:flex;flex-direction:column;gap:5px}

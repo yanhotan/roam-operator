@@ -37,10 +37,13 @@ try {
     assert.equal(response.status,status,path+' '+response.status+' '+(json.error||''))
     return json
   }
-  for(const path of ['/','/app.js','/style.css','/guide.js']){
+  for(const path of ['/','/workspace.html','/app.js','/style.css','/guide.js']){
     const r=await fetch(url+path)
     assert.equal(r.status,200)
-    assert.ok((await r.text()).length>500)
+    const content=await r.text()
+    assert.ok(content.length>500)
+    if(path==='/')assert.match(content,/href="\/workspace\.html"/)
+    if(path==='/workspace.html')assert.match(content,/src="\/app\.js"/)
   }
   const readme=readFileSync('README.md','utf8')
   for(const {id} of topics){
